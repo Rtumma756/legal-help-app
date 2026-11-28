@@ -1,0 +1,132 @@
+// Legal Help App — Ontario civil litigation helper.
+// Direction and organisation only — never legal advice.
+"use client";
+
+import { useState } from "react";
+import { useAppStage, useMatters, useTheme, type Theme } from "../lib/store";
+import { daysBetween, todayISO } from "../lib/deadlines";
+import type { Matter } from "../lib/types";
+import { ToastWrap, useToasts } from "../components/ui";
+import StartTab from "../components/StartTab";
+import MyCase from "../components/MyCase";
+import ProcessTab from "../components/ProcessTab";
+import CasesTab from "../components/CasesTab";
+import CostsTab from "../components/CostsTab";
+import HelpTab from "../components/HelpTab";
+import SourcesTab from "../components/SourcesTab";
+
+type Tab = "start" | "case" | "process" | "cases" | "costs" | "help" | "sources";
+
+const TABS: Array<{ id: Tab; label: string; icon: string }> = [
+  { id: "start", label: "Start here", icon: "⌂" },
+  { id: "case", label: "My Case", icon: "▤" },
+  { id: "process", label: "The Process", icon: "☰" },
+  { id: "cases", label: "Case Types", icon: "§" },
+  { id: "costs", label: "Costs", icon: "$" },
+  { id: "help", label: "Free Help", icon: "✆" },
+  { id: "sources", label: "Sources", icon: "⎘" },
+];
+
+const THEME_LABEL: Record<Theme, string> = { auto: "Auto", light: "Light", dark: "Dark" };
+
+export default function Home() {
+  const [tab, setTab] = useState<Tab>("start");
+  const [matters, updateMatters] = useMatters();
+  const [appStage, setAppStage] = useAppStage();
+  const [theme, setTheme] = useTheme();
+  const { toasts, toast } = useToasts();
+
+  const openDeadlines = matters.flatMap((m) => m.deadlines.filter((d) => !d.done));
+  const urgent = openDeadlines.filter((d) => daysBetween(todayISO(), d.date) <= 7).length;
+
+  function handleCreateMatter(m: Matter) {
+    updateMatters((prev) => [m, ...prev]);
+    setTab("case");
+  }
+
+  function cycleTheme() {
+    const next: Theme = theme === "auto" ? "light" : theme === "light" ? "dark" : "auto";
+    setTheme(next);
+    toast(`Theme: ${THEME_LABEL[next]}.`);
+  }
+
+  return (
+    <div className="lha-shell">
+      <div className="container-fluid">
+        <div className="row">
+          {/* Sidebar */}
+          <aside className="col-lg-2 lha-sidebar p-3 d-flex flex-column" aria-label="Main navigation">
+            <div className="mb-3">
+              <div className="fs-5 fw-bold text-white">Legal Help App</div>
+              <div className="small">Ontario civil litigation — a guide, not a lawyer</div>
+            </div>
+            <nav className="nav flex-column flex-lg-column flex-row flex-wrap" aria-label="Sections">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`nav-link text-start ${tab === t.id ? "active" : ""}`}
+                  onClick={() => setTab(t.id)}
+                  aria-current={tab === t.id ? "page" : undefined}
+                >
+                  <span aria-hidden="true">{t.icon}</span> {t.label}
+                  {t.id === "case" && urgent > 0 && (
+                    <span className="badge bg-danger ms-1">{urgent} due ≤7d</span>
+                  )}
+                </button>
+              ))}
+            </nav>
+            <div className="mt-auto pt-3 small d-none d-lg-block">
+              <p className="mb-1">Facts researched 28 Nov 2026.</p>
+              <p className="mb-1">General information only — not legal advice.</p>
+              <p className="mb-0">Your data stays in this browser.</p>
+            </div>
+          </aside>
+
+          {/* Main */}
+          <main className="col-lg-10 px-3 px-md-4 py-3">
+            <div className="lha-topbar d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
+              <h1 className="h4 mb-0">{TABS.find((t) => t.id === tab)?.label}</h1>
+              <span className="badge bg-secondary">Ontario · Civil · {appStage ? "Stage set" : ""}</span>
+              {openDeadlines.length > 0 && (
+                <span className={`badge ${urgent > 0 ? "bg-danger" : "bg-warning text-dark"}`}>
+                  {openDeadlines.length} open deadline{openDeadlines.length === 1 ? "" : "s"}
+                  {urgent > 0 ? ` · ${urgent} due within 7 days` : ""}
+                </span>
+              )}
+              <span className="ms-auto" />
+              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cycleTheme} aria-label="Change theme">
+                ◐ Theme: {THEME_LABEL[theme]}
+              </button>
+            </div>
+
+            {tab === "start" && (
+              <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} />
+            )}
+            {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} />}
+            {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} />}
+            {tab === "cases" && <CasesTab />}
+            {tab === "costs" && <CostsTab />}
+            {tab === "help" && <HelpTab />}
+            {tab === "sources" && <SourcesTab />}
+
+            <footer className="mt-4 pt-3 border-top small muted">
+              <p className="mb-1">
+                <strong>Not legal advice.</strong> This app gives general information, direction and organisation
+                only. It does not create a solicitor–client relationship. Facts were researched 28 Nov 2026;
+                deadlines, limits and fees change — re-check them against Ontario.ca or e-Laws, or ask a lawyer,
+                before relying on them. Court fees index to inflation from 1 Jan 2027.
+              </p>
+              <p className="mb-0">
+                If you have been served with a claim, act quickly — in Ontario you generally have 20 days to
+                file a defence. If you are in crisis, call 911. For free legal help, start with the Free Help
+                tab: Pro Bono Ontario 1-855-255-7256.
+              </p>
+            </footer>
+          </main>
+        </div>
+      </div>
+      <ToastWrap toasts={toasts} />
+    </div>
+  );
+}

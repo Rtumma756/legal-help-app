@@ -1,0 +1,237 @@
+/* Legal Help App — theme-aware styles.
+   Light/dark via Bootstrap's data-bs-theme on <html> (manual toggle + prefers-color-scheme default).
+   Bootstrap + custom CSS only; no heavy animation libraries. */
+
+:root,
+[data-bs-theme="light"] {
+  --lha-bg: #f6f7f9;
+  --lha-surface: #ffffff;
+  --lha-surface-2: #eef2f7;
+  --lha-text: #1f2937;
+  --lha-muted: #6b7280;
+  --lha-border: #e5e7eb;
+  --lha-primary: #1d4ed8;
+  --lha-primary-dark: #1e40af;
+  --lha-accent: #0d9488;
+  --lha-warn: #b45309;
+  --lha-warn-bg: #fef3c7;
+  --lha-danger: #dc2626;
+  --lha-danger-bg: #fee2e2;
+  --lha-hero-from: #1e3a8a;
+  --lha-hero-to: #0f766e;
+  --lha-sidebar-bg: #111827;
+  --lha-sidebar-text: #d1d5db;
+  --lha-sidebar-active: #ffffff;
+}
+
+[data-bs-theme="dark"] {
+  --lha-bg: #0f172a;
+  --lha-surface: #1e293b;
+  --lha-surface-2: #16233a;
+  --lha-text: #e2e8f0;
+  --lha-muted: #94a3b8;
+  --lha-border: #334155;
+  --lha-primary: #60a5fa;
+  --lha-primary-dark: #93c5fd;
+  --lha-accent: #2dd4bf;
+  --lha-warn: #fbbf24;
+  --lha-warn-bg: #451a03;
+  --lha-danger: #f87171;
+  --lha-danger-bg: #450a0a;
+  --lha-hero-from: #1e3a8a;
+  --lha-hero-to: #115e59;
+  --lha-sidebar-bg: #0b1220;
+  --lha-sidebar-text: #cbd5e1;
+  --lha-sidebar-active: #ffffff;
+}
+
+body {
+  background: var(--lha-bg);
+  color: var(--lha-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+a {
+  color: var(--lha-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lha-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.card {
+  background: var(--lha-surface);
+  border: 1px solid var(--lha-border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--lha-hero-from) 0%, var(--lha-hero-to) 100%);
+  color: #fff;
+  border-radius: 1rem;
+}
+
+.hero h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.section-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* App shell: sidebar + main */
+.lha-shell {
+  min-height: 100vh;
+}
+
+.lha-sidebar {
+  background: var(--lha-sidebar-bg);
+  color: var(--lha-sidebar-text);
+  min-height: 100vh;
+}
+
+.lha-sidebar .nav-link {
+  color: var(--lha-sidebar-text);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.15rem;
+  cursor: pointer;
+}
+
+.lha-sidebar .nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lha-sidebar .nav-link.active {
+  color: var(--lha-sidebar-active);
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+}
+
+.lha-sidebar .nav-link .badge {
+  float: right;
+}
+
+@media (max-width: 991.98px) {
+  .lha-sidebar {
+    min-height: auto;
+  }
+}
+
+/* Disclaimer + warning strips */
+.disclaimer-strip {
+  background: var(--lha-warn-bg);
+  color: var(--lha-warn);
+  border: 1px solid var(--lha-border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+.danger-strip {
+  background: var(--lha-danger-bg);
+  color: var(--lha-danger);
+  border: 1px solid var(--lha-border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Stage picker cards */
+.stage-card {
+  cursor: pointer;
+  height: 100%;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.stage-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.12);
+}
+
+.stage-card.selected {
+  border: 2px solid var(--lha-primary);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+}
+
+/* Tables */
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--lha-surface);
+  z-index: 1;
+}
+
+.table-hover tbody tr:hover {
+  background: var(--lha-surface-2);
+}
+
+/* Toasts */
+.lha-toast-wrap {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(92vw, 380px);
+}
+
+.lha-toast {
+  background: var(--lha-surface);
+  color: var(--lha-text);
+  border: 1px solid var(--lha-border);
+  border-left: 4px solid var(--lha-accent);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 4px 16px rgba(16, 24, 40, 0.18);
+  font-size: 0.92rem;
+}
+
+/* Print: show the brief cleanly */
+@media print {
+  .lha-sidebar,
+  .lha-topbar,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .card {
+    border: 1px solid #ccc;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
+
+/* Small helpers */
+.muted {
+  color: var(--lha-muted);
+}
+
+.kbd-chip {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--lha-border);
+  border-radius: 0.375rem;
+  background: var(--lha-surface-2);
+  font-size: 0.82rem;
+}
+
+.progress-thin {
+  height: 6px;
+}

@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Legal Help App — Ontario Civil Litigation Guide",
+  description:
+    "Direction and organisation for people in Ontario facing civil litigation — not legal advice. Deadlines, documents, costs, free help, and a lawyer-ready brief. Facts researched 28 Nov 2026.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en-CA">
+      <body>{children}</body>
+    </html>
+  );
+}
