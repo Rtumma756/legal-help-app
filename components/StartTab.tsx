@@ -11,7 +11,7 @@ import { computeDeadline, DEFENCE_TRACKS, formatDate, daysBetween, todayISO } fr
 import type { Matter, StageId } from "../lib/types";
 import { newMatter } from "../lib/types";
 import { useCalculator } from "../lib/store";
-import { Disclaimer, ShortText, StageRoadmap, StepCarousel } from "./ui";
+import { Disclaimer, ShortText, StageIcon, StageRoadmap, StepCarousel } from "./ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDate(iso: string): string {
@@ -20,26 +20,32 @@ function shortDate(iso: string): string {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
-/** Deadline timeline diagram: served → +N days → defence due. Built from the calculator's own values. */
+/** Deadline timeline diagram: served → +N days → defence due. Built from the calculator's own values.
+ * The right-hand labels are centred at x=324 in a 368-wide viewBox, leaving
+ * ~40px of room to the edge — the previous 340-wide viewBox centred them at
+ * x=308, so "Defence due" / the date ran past the edge and the final
+ * character was clipped by the SVG viewport. `overflow: visible` is a
+ * belt-and-braces guard so a wide glyph can never be cut off again. */
 function DeadlineTimeline({ servedDate, baseDays, deadline }: { servedDate: string; baseDays: number; deadline: string }) {
   return (
     <svg
-      viewBox="0 0 340 86"
+      viewBox="0 0 368 86"
       className="w-100 mt-3"
       role="img"
       aria-label={`Timeline: served ${shortDate(servedDate)}, defence due ${shortDate(deadline)} — ${baseDays} days later`}
-      style={{ maxWidth: 480 }}
+      style={{ maxWidth: 480, overflow: "visible" }}
+      data-testid="deadline-timeline"
     >
-      <line x1="32" y1="30" x2="308" y2="30" stroke="var(--lha-primary)" strokeWidth="2" />
+      <line x1="32" y1="30" x2="324" y2="30" stroke="var(--lha-primary)" strokeWidth="2" />
       <circle cx="32" cy="30" r="8" fill="var(--lha-primary)" />
-      <circle cx="308" cy="30" r="8" fill="var(--lha-warn)" stroke="var(--lha-warn)" />
-      <text x="170" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--lha-text)">
+      <circle cx="324" cy="30" r="8" fill="var(--lha-warn)" stroke="var(--lha-warn)" />
+      <text x="178" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--lha-text)">
         {baseDays} days
       </text>
       <text x="32" y="52" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--lha-text)">Served</text>
       <text x="32" y="68" textAnchor="middle" fontSize="12" fill="var(--lha-muted)">{shortDate(servedDate)}</text>
-      <text x="308" y="52" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--lha-text)">Defence due</text>
-      <text x="308" y="68" textAnchor="middle" fontSize="12" fill="var(--lha-muted)">{shortDate(deadline)}</text>
+      <text x="324" y="52" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--lha-text)">Defence due</text>
+      <text x="324" y="68" textAnchor="middle" fontSize="12" fill="var(--lha-muted)">{shortDate(deadline)}</text>
     </svg>
   );
 }
@@ -267,6 +273,7 @@ export default function StartTab({
             onClick={() => setAppStage(stage.id)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAppStage(stage.id); } }}
           >
+            <StageIcon stageId={stage.id} label={`${stage.title} icon`} />
             <h3 className="h6 mb-1">{stage.title}</h3>
             <p className="small muted mb-0">{stage.short}</p>
           </div>

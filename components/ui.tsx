@@ -2,6 +2,104 @@
 "use client";
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
+import type { StageId } from "../lib/types";
+
+/** One distinct stroke-style SVG icon per stage (same 24×24 stroke style as
+ * the deadline-timeline diagram). The stage cards' only visual was the
+ * numbered roadmap strip; each card now carries its own icon. */
+const STAGE_ICON_PATHS: Record<StageId, ReactNode> = {
+  // Before anything is filed — clipboard: getting organised.
+  before: (
+    <>
+      <rect x="6" y="4" width="12" height="17" rx="2" />
+      <path d="M9 4.5V3h6v1.5" />
+      <path d="M9 11h6" />
+      <path d="M9 15h4" />
+    </>
+  ),
+  // Just served — envelope: papers arriving.
+  served: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  ),
+  // Pleadings and defence — document with folded corner.
+  pleadings: (
+    <>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+      <path d="M9 12h6" />
+      <path d="M9 16h6" />
+    </>
+  ),
+  // Discovery — magnifying glass.
+  discovery: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16.5 16.5L21 21" />
+    </>
+  ),
+  // Mediation and settlement — balance scale.
+  mediation: (
+    <>
+      <path d="M12 4v16" />
+      <path d="M5 7h14" />
+      <path d="M7 7l-3 5" />
+      <path d="M7 7l3 5" />
+      <path d="M4 12a3 3 0 0 0 6 0" />
+      <path d="M17 7l-3 5" />
+      <path d="M17 7l3 5" />
+      <path d="M14 12a3 3 0 0 0 6 0" />
+      <path d="M8 20h8" />
+    </>
+  ),
+  // Pre-trial and trial — courthouse.
+  pretrial: (
+    <>
+      <path d="M3 9l9-5 9 5" />
+      <path d="M5 9v9" />
+      <path d="M9.5 9v9" />
+      <path d="M14.5 9v9" />
+      <path d="M19 9v9" />
+      <path d="M3 18h18" />
+      <path d="M3 21h18" />
+    </>
+  ),
+  // Post-judgment — judgment given, marked done.
+  postjudgment: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.5 2.5L16 9.5" />
+    </>
+  ),
+  // Insolvency — pause: most lawsuits and enforcement are paused.
+  insolvency: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9v6" />
+      <path d="M14 9v6" />
+    </>
+  ),
+  // Appeal — up to a higher court.
+  appeal: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16V8" />
+      <path d="M8 12l4-4 4 4" />
+    </>
+  ),
+};
+
+export function StageIcon({ stageId, label }: { stageId: StageId; label?: string }) {
+  return (
+    <span className="stage-icon" data-testid="stage-icon" data-icon={stageId} role="img" aria-label={label ?? `${stageId} stage icon`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {STAGE_ICON_PATHS[stageId]}
+      </svg>
+    </span>
+  );
+}
 
 /**
  * StepCarousel — one thing at a time, same pattern as the Exam Prep
@@ -9,6 +107,18 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
  * Next buttons, clickable dots, touch swipe (50px threshold) on mobile,
  * arrow keys on desktop. The wrapper ignores arrow keys that bubble up
  * from form controls so typing and selects keep working.
+ *
+ * Pointer drag: mouse / trackpad drags advance the carousel too (same 50px
+ * threshold, horizontal only). Drags starting on a button or form control
+ * are left alone so every control keeps working. Drags starting on a link
+ * or a "Read more" summary are allowed: a drag of 50px or more ends with
+ * the pointer elsewhere, so no click / navigation / toggle fires, while a
+ * short press still clicks normally. While a drag is in progress the
+ * carousel gets `is-dragging`, which turns off text selection — a drag
+ * across a card used to select its text instead of advancing. Native
+ * link/image dragging is suppressed on the carousel for the same reason.
+ * Touch swipes keep the existing touch handlers; pointer handlers only
+ * fire for mouse pointers so a touch swipe cannot advance twice.
  */
 export function StepCarousel({
   label,
@@ -24,8 +134,35 @@ export function StepCarousel({
   children: ReactNode;
 }) {
   const touchXRef = useRef<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const next = useCallback(() => onChange(Math.min(index + 1, count - 1)), [index, count, onChange]);
   const prev = useCallback(() => onChange(Math.max(index - 1, 0)), [index, onChange]);
+
+  // Mouse / trackpad drag. Window-level move/up listeners (added on
+  // pointerdown, removed on pointerup) so a fast drag that leaves the card
+  // still lands, without pointer capture stealing clicks from the buttons
+  // and dots inside the carousel.
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button, input, select, textarea")) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    setDragging(true);
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setDragging(false);
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) next();
+        else prev();
+      }
+    };
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
 
   function onTouchStart(e: React.TouchEvent) {
     touchXRef.current = e.touches[0].clientX;
@@ -52,13 +189,15 @@ export function StepCarousel({
 
   return (
     <div
-      className="step-carousel"
+      className={`step-carousel${dragging ? " is-dragging" : ""}`}
       role="region"
       aria-label={label}
       aria-roledescription="carousel"
       tabIndex={0}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      onPointerDown={onPointerDown}
+      onDragStart={(e) => e.preventDefault()}
       onKeyDown={onKeyDown}
       data-testid="step-carousel"
     >
