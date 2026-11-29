@@ -45,10 +45,25 @@
   --lha-sidebar-active: #ffffff;
 }
 
+/* Subtle Ontario courthouse backdrop (light mode only).
+   One faint watercolour image, kept well behind a pale scrim so text
+   stays fully readable; content cards keep their own solid surfaces.
+   Dark mode disables the image entirely rather than hurting contrast. */
 body {
-  background: var(--lha-bg);
+  background-color: var(--lha-bg);
+  background-image:
+    linear-gradient(rgba(246, 247, 249, 0.86), rgba(246, 247, 249, 0.86)),
+    url("/ontario-justice-bg.jpg");
+  background-size: cover;
+  background-position: center 30%;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--lha-text);
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+[data-bs-theme="dark"] body {
+  background-image: none;
 }
 
 a {
@@ -226,6 +241,7 @@ a {
   }
   body {
     background: #fff;
+    background-image: none;
     color: #000;
   }
   .card {
