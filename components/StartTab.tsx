@@ -121,6 +121,14 @@ export default function StartTab({
 
   return (
     <div className="d-flex flex-column gap-4">
+      {/* Mobile-only photo band: the same courthouse photo, on the first
+          screen above the hero. Visible only on phones in light mode
+          (see .lha-photo-band in globals.css); no text sits on it. */}
+      <div
+        className="lha-photo-band"
+        role="img"
+        aria-label="A person carrying a folder walks up the stone steps toward a columned courthouse entrance."
+      />
       <div className="hero p-4 text-center">
         <h1 className="h3 mb-2">Ontario civil litigation, one step at a time.</h1>
         <p className="mb-3">Direction and organisation for your case — not a lawyer, not legal advice.</p>

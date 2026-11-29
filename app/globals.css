@@ -116,6 +116,26 @@ a {
   background: #ffffff;
 }
 
+/* Mobile-only photo band (light mode only — same photo policy as the hero
+   and body backdrop). On phones the solid panels cover nearly the whole
+   viewport, so the page-background photo is effectively invisible. This
+   band puts the SAME courthouse photo on the first screen, under the
+   topbar and above the hero heading. No text sits on it, so no scrim is
+   needed. Hidden on desktop and in dark mode. Crop centres on the
+   columns, steps and person (38% vertical). */
+.lha-photo-band {
+  display: none;
+}
+@media (max-width: 575.98px) {
+  [data-bs-theme="light"] .lha-photo-band {
+    display: block;
+    height: 200px;
+    border: 1px solid var(--lha-border);
+    border-radius: 1rem;
+    background: url("/courthouse-steps-bg.jpg") center 38% / cover no-repeat;
+  }
+}
+
 [data-bs-theme="light"] main footer {
   background: var(--lha-surface);
   border: 1px solid var(--lha-border);
