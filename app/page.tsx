@@ -14,6 +14,7 @@ import CasesTab from "../components/CasesTab";
 import CostsTab from "../components/CostsTab";
 import HelpTab from "../components/HelpTab";
 import SourcesTab from "../components/SourcesTab";
+import Genie from "../components/Genie";
 
 type Tab = "start" | "case" | "process" | "cases" | "costs" | "help" | "sources";
 
@@ -129,6 +130,7 @@ export default function Home() {
         </div>
       </div>
       <ToastWrap toasts={toasts} />
+      <Genie />
     </div>
   );
 }
