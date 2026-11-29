@@ -8,6 +8,7 @@ import { STAGES } from "../lib/stages";
 import { computeDeadline, DEFENCE_TRACKS, formatDate, daysBetween, todayISO } from "../lib/deadlines";
 import type { Matter, StageId } from "../lib/types";
 import { newMatter } from "../lib/types";
+import { useCalculator } from "../lib/store";
 import { Disclaimer } from "./ui";
 
 export default function StartTab({
@@ -21,10 +22,13 @@ export default function StartTab({
   onCreateMatter: (m: Matter) => void;
   toast: (t: string) => void;
 }) {
-  const [servedDate, setServedDate] = useState("");
-  const [trackKey, setTrackKey] = useState("on-20");
-  const [intentToDefend, setIntentToDefend] = useState(false);
-  const [matterName, setMatterName] = useState("");
+  // Calculator inputs persist in localStorage (see lib/store useCalculator)
+  // so they survive tab switches and reloads, like case data.
+  const [calc, setCalc] = useCalculator();
+  const servedDate = calc.servedDate;
+  const trackKey = calc.trackKey;
+  const intentToDefend = calc.intentToDefend;
+  const matterName = calc.matterName;
   const [path, setPath] = useState<"served" | "suing" | "notsure" | "">("served");
 
   const track = DEFENCE_TRACKS.find((t) => t.key === trackKey) ?? DEFENCE_TRACKS[0];
@@ -108,11 +112,11 @@ export default function StartTab({
             <div className="row g-3">
               <div className="col-md-4">
                 <label htmlFor="served-date" className="form-label">Date you were served</label>
-                <input id="served-date" type="date" className="form-control" value={servedDate} onChange={(e) => setServedDate(e.target.value)} />
+                <input id="served-date" type="date" className="form-control" value={servedDate} onChange={(e) => setCalc({ servedDate: e.target.value })} />
               </div>
               <div className="col-md-4">
                 <label htmlFor="track" className="form-label">Where were you served?</label>
-                <select id="track" className="form-select" value={trackKey} onChange={(e) => setTrackKey(e.target.value)}>
+                <select id="track" className="form-select" value={trackKey} onChange={(e) => setCalc({ trackKey: e.target.value })}>
                   {DEFENCE_TRACKS.map((t) => (
                     <option key={t.key} value={t.key}>{t.label}</option>
                   ))}
@@ -127,7 +131,7 @@ export default function StartTab({
                     className="form-check-input"
                     checked={intentToDefend}
                     disabled={track.key === "sc-20"}
-                    onChange={(e) => setIntentToDefend(e.target.checked)}
+                    onChange={(e) => setCalc({ intentToDefend: e.target.checked })}
                   />
                   <label className="form-check-label" htmlFor="intent">
                     I will file a Notice of Intent to Defend (Form 18B) — +10 days
@@ -153,7 +157,7 @@ export default function StartTab({
             <div className="row g-3 mt-1">
               <div className="col-md-6">
                 <label htmlFor="matter-name" className="form-label">Name this case (optional)</label>
-                <input id="matter-name" className="form-control" placeholder="e.g. Contractor dispute — Smith" value={matterName} onChange={(e) => setMatterName(e.target.value)} />
+                <input id="matter-name" className="form-control" placeholder="e.g. Contractor dispute — Smith" value={matterName} onChange={(e) => setCalc({ matterName: e.target.value })} />
               </div>
               <div className="col-md-6 d-flex align-items-end">
                 <button type="button" className="btn btn-primary" onClick={createMatterFromCalculator} disabled={!deadline}>

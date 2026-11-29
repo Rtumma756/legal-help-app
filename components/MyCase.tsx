@@ -102,7 +102,17 @@ export default function MyCase({
     const keyDocs = m.documents.filter((d) => d.key);
     const docs = keyDocs.length > 0 ? keyDocs : m.documents.slice(0, 10);
     if (docs.length === 0) lines.push("— none recorded —");
-    docs.forEach((d) => lines.push(`- ${d.date} — ${d.name} [${d.category}] — ${d.why}`));
+    docs.forEach((d) => {
+      // Document names often already start with their date (the app's own
+      // naming guidance is YYYY-MM-DD — [type] — [who/what]); don't print
+      // the date twice in the brief.
+      const nameStartsWithDate = d.name.startsWith(d.date);
+      lines.push(
+        nameStartsWithDate
+          ? `- ${d.name} [${d.category}] — ${d.why}`
+          : `- ${d.date} — ${d.name} [${d.category}] — ${d.why}`,
+      );
+    });
     lines.push("");
     lines.push("SETTLEMENT OFFERS (Rule 49)");
     if (m.offers.length === 0) lines.push("— none recorded —");

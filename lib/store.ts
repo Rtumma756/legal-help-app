@@ -57,6 +57,55 @@ export function useAppStage(): [StageId, (s: StageId) => void] {
   return [stage, setStage];
 }
 
+export type CalculatorState = {
+  servedDate: string;
+  trackKey: string;
+  intentToDefend: boolean;
+  matterName: string;
+};
+
+const CALC_KEY = "lha-calculator-v1";
+const DEFAULT_CALC: CalculatorState = {
+  servedDate: "",
+  trackKey: "on-20",
+  intentToDefend: false,
+  matterName: "",
+};
+
+// Defence-deadline calculator inputs (Start tab) — persisted like matters so
+// they survive tab switches and reloads.
+export function useCalculator(): [CalculatorState, (patch: Partial<CalculatorState>) => void] {
+  const [calc, setCalcState] = useState<CalculatorState>(DEFAULT_CALC);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CALC_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<CalculatorState>;
+        setCalcState({
+          servedDate: typeof parsed.servedDate === "string" ? parsed.servedDate : "",
+          trackKey: typeof parsed.trackKey === "string" ? parsed.trackKey : "on-20",
+          intentToDefend: parsed.intentToDefend === true,
+          matterName: typeof parsed.matterName === "string" ? parsed.matterName : "",
+        });
+      }
+    } catch {
+      // ignore — start with defaults
+    }
+  }, []);
+  const setCalc = useCallback((patch: Partial<CalculatorState>) => {
+    setCalcState((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(CALC_KEY, JSON.stringify(next));
+      } catch {
+        // storage full or unavailable — keep in-memory state
+      }
+      return next;
+    });
+  }, []);
+  return [calc, setCalc];
+}
+
 export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setThemeState] = useState<Theme>("auto");
   useEffect(() => {
