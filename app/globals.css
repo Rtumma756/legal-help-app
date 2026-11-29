@@ -45,15 +45,18 @@
   --lha-sidebar-active: #ffffff;
 }
 
-/* Subtle Ontario courthouse backdrop (light mode only).
-   One faint watercolour image, kept well behind a pale scrim so text
-   stays fully readable; content cards keep their own solid surfaces.
-   Dark mode disables the image entirely rather than hurting contrast. */
+/* Realistic courthouse backdrop (light mode only).
+   One photographic image — a person with a folder of documents walking
+   up courthouse steps, seen from behind at mid-distance — kept well
+   behind a strong pale scrim (photos need a heavier scrim than abstract
+   art) so text stays fully readable; content cards keep their own solid
+   surfaces. Dark mode disables the image entirely rather than hurting
+   contrast. */
 body {
   background-color: var(--lha-bg);
   background-image:
-    linear-gradient(rgba(246, 247, 249, 0.86), rgba(246, 247, 249, 0.86)),
-    url("/ontario-justice-bg.jpg");
+    linear-gradient(rgba(246, 247, 249, 0.92), rgba(246, 247, 249, 0.92)),
+    url("/courthouse-steps-bg.jpg");
   background-size: cover;
   background-position: center 30%;
   background-attachment: fixed;
