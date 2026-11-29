@@ -3,7 +3,7 @@
 "use client";
 
 import { FACTS_DATE, SOURCES } from "../lib/data";
-import { Disclaimer } from "./ui";
+import { Disclaimer, ShortText } from "./ui";
 
 const GAPS: string[] = [
   "CanLII full text not verified: direct CanLII fetches returned HTTP 403 on 28 Nov 2026. Case facts in this app rest on secondary summaries citing CanLII. Re-verify each citation on CanLII before relying on a case page.",
@@ -39,24 +39,22 @@ export default function SourcesTab() {
         </ul>
       </section>
 
-      <section className="card p-3">
-        <h2 className="section-title h5">What could not be verified — read this before relying on the app</h2>
+      <details className="lha-details">
+        <summary>What could not be verified — read this before relying on the app</summary>
         <ul className="mb-0">
           {GAPS.map((g) => (
             <li key={g} className="mb-2">{g}</li>
           ))}
         </ul>
-      </section>
+      </details>
 
       <section className="card p-3">
         <h2 className="section-title h5">About this app</h2>
-        <p className="mb-0">
-          This app gives general information, direction and organisation for people in Ontario facing civil
-          (non-family, non-criminal) litigation. It is not legal advice, it is not a lawyer, and it creates no
-          solicitor–client relationship. When a lawyer advises you, the app is meant to act like a guide that
-          helps you follow that advice — tracking what they ask you to do, organising the documents they need,
-          and keeping your deadlines in one place. All data you enter is stored only in your own browser.
-        </p>
+        <ShortText
+          className="mb-0"
+          limit={200}
+          text="This app gives general information, direction and organisation for people in Ontario facing civil (non-family, non-criminal) litigation. It is not legal advice, it is not a lawyer, and it creates no solicitor–client relationship. When a lawyer advises you, the app is meant to act like a guide that helps you follow that advice — tracking what they ask you to do, organising the documents they need, and keeping your deadlines in one place. All data you enter is stored only in your own browser."
+        />
       </section>
     </div>
   );

@@ -1,5 +1,7 @@
 // Start tab: stage picker, defence-deadline calculator, suing / not-sure paths,
 // and the problems people themselves report.
+// UI pass: one-line hero + Get started; one stage and one problem at a time
+// (swipeable carousel); long explanations collapsed behind "Learn more".
 "use client";
 
 import { useMemo, useState } from "react";
@@ -9,7 +11,38 @@ import { computeDeadline, DEFENCE_TRACKS, formatDate, daysBetween, todayISO } fr
 import type { Matter, StageId } from "../lib/types";
 import { newMatter } from "../lib/types";
 import { useCalculator } from "../lib/store";
-import { Disclaimer } from "./ui";
+import { Disclaimer, ShortText, StageRoadmap, StepCarousel } from "./ui";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** Deadline timeline diagram: served → +N days → defence due. Built from the calculator's own values. */
+function DeadlineTimeline({ servedDate, baseDays, deadline }: { servedDate: string; baseDays: number; deadline: string }) {
+  return (
+    <svg
+      viewBox="0 0 340 86"
+      className="w-100 mt-3"
+      role="img"
+      aria-label={`Timeline: served ${shortDate(servedDate)}, defence due ${shortDate(deadline)} — ${baseDays} days later`}
+      style={{ maxWidth: 480 }}
+    >
+      <line x1="32" y1="30" x2="308" y2="30" stroke="var(--lha-primary)" strokeWidth="2" />
+      <circle cx="32" cy="30" r="8" fill="var(--lha-primary)" />
+      <circle cx="308" cy="30" r="8" fill="var(--lha-warn)" stroke="var(--lha-warn)" />
+      <text x="170" y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--lha-text)">
+        {baseDays} days
+      </text>
+      <text x="32" y="52" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--lha-text)">Served</text>
+      <text x="32" y="68" textAnchor="middle" fontSize="12" fill="var(--lha-muted)">{shortDate(servedDate)}</text>
+      <text x="308" y="52" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--lha-text)">Defence due</text>
+      <text x="308" y="68" textAnchor="middle" fontSize="12" fill="var(--lha-muted)">{shortDate(deadline)}</text>
+    </svg>
+  );
+}
 
 export default function StartTab({
   appStage,
@@ -30,6 +63,7 @@ export default function StartTab({
   const intentToDefend = calc.intentToDefend;
   const matterName = calc.matterName;
   const [path, setPath] = useState<"served" | "suing" | "notsure" | "">("served");
+  const [problemIdx, setProblemIdx] = useState(0);
 
   const track = DEFENCE_TRACKS.find((t) => t.key === trackKey) ?? DEFENCE_TRACKS[0];
   const baseDays = track.days + (intentToDefend && track.key !== "sc-20" ? 10 : 0);
@@ -39,7 +73,15 @@ export default function StartTab({
   );
   const daysLeft = deadline ? daysBetween(todayISO(), deadline) : NaN;
 
-  const stage = STAGES.find((s) => s.id === appStage) ?? STAGES[1];
+  const stageIdx = Math.max(0, STAGES.findIndex((s) => s.id === appStage));
+  const stage = STAGES[stageIdx] ?? STAGES[1];
+  const problem = PROBLEMS[problemIdx] ?? PROBLEMS[0];
+
+  function getStarted() {
+    setPath("served");
+    document.getElementById("calc-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("served-date")?.focus({ preventScroll: true }), 400);
+  }
 
   function createMatterFromCalculator() {
     if (!deadline) {
@@ -73,19 +115,18 @@ export default function StartTab({
 
   return (
     <div className="d-flex flex-column gap-4">
-      <div className="hero p-4">
-        <h1 className="h3 mb-2">You don&apos;t need to know the law. You need to know what to do next.</h1>
-        <p className="mb-0">
-          This app gives direction and organisation for people in Ontario facing civil litigation — it is not a
-          lawyer and it is not legal advice. Pick your stage, work the checklist, and take an organised file to
-          your lawyer.
-        </p>
+      <div className="hero p-4 text-center">
+        <h1 className="h3 mb-2">Ontario civil litigation, one step at a time.</h1>
+        <p className="mb-3">Direction and organisation for your case — not a lawyer, not legal advice.</p>
+        <button type="button" className="btn btn-light btn-lg" id="get-started-btn" onClick={getStarted}>
+          Get started
+        </button>
       </div>
 
       <Disclaimer />
 
       {/* What happened? */}
-      <section className="card p-3">
+      <section className="card p-3" id="calc-section">
         <h2 className="section-title h5">What happened?</h2>
         <div className="btn-group flex-wrap" role="group" aria-label="What happened">
           <button type="button" className={`btn ${path === "served" ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setPath("served")}>
@@ -102,13 +143,18 @@ export default function StartTab({
         {path === "served" && (
           <div className="mt-3">
             <h3 className="h6">Your defence deadline — the single most important date</h3>
-            <p className="muted small">
-              In Superior Court a defendant served in Ontario has <strong>20 days</strong> to deliver a Statement
-              of Defence (Rule 18.01); in Small Claims Court also 20 days (Form 9A). The clock starts on the{" "}
-              <strong>date of service</strong>, not the date on the claim. Missing it can mean being noted in
-              default, being treated as if you admitted the claim, and a default judgment enforceable against
-              wages, bank accounts and property.
-            </p>
+            <div className="muted small mb-1">
+              In Superior Court and Small Claims Court you generally have <strong>20 days</strong> from the date
+              you were served to file a defence (Rule 18.01 / Form 9A).{" "}
+              <details className="d-inline">
+                <summary className="d-inline">Learn more</summary>
+                <span>
+                  {" "}The clock starts on the date of service, not the date on the claim. Missing it can mean
+                  being noted in default, being treated as if you admitted the claim, and a default judgment
+                  enforceable against wages, bank accounts and property.
+                </span>
+              </details>
+            </div>
             <div className="row g-3">
               <div className="col-md-4">
                 <label htmlFor="served-date" className="form-label">Date you were served</label>
@@ -146,8 +192,8 @@ export default function StartTab({
                 {!Number.isNaN(daysLeft) && (
                   <span> — {daysLeft < 0 ? `${Math.abs(daysLeft)} days ago` : daysLeft === 0 ? "today" : `${daysLeft} days from today`}</span>
                 )}
-                <br />
-                <span className="small">
+                <DeadlineTimeline servedDate={servedDate} baseDays={baseDays} deadline={deadline} />
+                <span className="small d-block mt-2">
                   Counted under Rule 3.01: the day of service is excluded, the last day is included, and if the
                   last day is a weekend or court holiday the deadline moves to the next day that is not a holiday.
                   This calculator is a guide — confirm the date with the court or a lawyer.
@@ -171,12 +217,18 @@ export default function StartTab({
         {path === "suing" && (
           <div className="mt-3">
             <h3 className="h6">Before you start anything — the limitation clock</h3>
-            <p className="muted small">
+            <div className="muted small">
               You generally have <strong>2 years from discovery</strong> of the claim to start a proceeding
-              (Limitations Act, 2002), with a 15-year ultimate limit. Some claims have much shorter notice
-              periods. Once a limitation period expires, the claim is generally lost for good, regardless of its
-              merits. Get advice before the clock runs out — and preserve your documents now.
-            </p>
+              (Limitations Act, 2002), with a 15-year ultimate limit.{" "}
+              <details className="d-inline">
+                <summary className="d-inline">Learn more</summary>
+                <span>
+                  {" "}Some claims have much shorter notice periods. Once a limitation period expires, the claim
+                  is generally lost for good, regardless of its merits. Get advice before the clock runs out —
+                  and preserve your documents now.
+                </span>
+              </details>
+            </div>
             <ul className="mb-0">
               {LIMITATIONS.map((l) => (
                 <li key={l.title}><strong>{l.title}:</strong> {l.body}</li>
@@ -190,39 +242,35 @@ export default function StartTab({
             <h3 className="h6">Not sure where you stand? Start here</h3>
             <ol className="mb-0">
               <li><strong>Find the document.</strong> A letter, email, or court papers? The date on it and the date you received it matter — deadlines run from service, not from when the document was written.</li>
-              <li><strong>Don&apos;t ignore it.</strong> Panic or avoidance ("shove it in a drawer") turns a manageable problem into an expensive one. Doing nothing can lead to a default judgment.</li>
-              <li><strong>Get a free 30-minute conversation.</strong> Pro Bono Ontario hotline 1-855-255-7256 (civil matters) or the Law Society Referral Service at findlegalhelp.ca — both are free and can tell you what kind of help you need.</li>
+              <li><strong>Don&apos;t ignore it.</strong> Doing nothing can lead to a default judgment.</li>
+              <li><strong>Get a free 30-minute conversation.</strong> Pro Bono Ontario hotline 1-855-255-7256 (civil matters) or the Law Society Referral Service at findlegalhelp.ca.</li>
               <li><strong>Pick your stage below</strong> and work the checklist — it will shape everything the app shows you.</li>
             </ol>
           </div>
         )}
       </section>
 
-      {/* Stage picker */}
+      {/* Stage picker — one stage at a time */}
       <section className="card p-3">
         <h2 className="section-title h5">What stage are you in?</h2>
         <p className="muted small">
-          The app shapes the process road, the checklists, the deadlines and the &quot;what to do now&quot; list
-          around your stage. You can change it any time from My Case. Stages are a guide, not a legal
-          determination of where your case legally sits.
+          The app shapes the process road, checklists and deadlines around your stage. You can change it any time.
         </p>
-        <div className="row g-3">
-          {STAGES.map((s) => (
-            <div key={s.id} className="col-12 col-sm-6 col-lg-4">
-              <div
-                className={`card stage-card p-3 ${appStage === s.id ? "selected" : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={appStage === s.id}
-                onClick={() => setAppStage(s.id)}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAppStage(s.id); } }}
-              >
-                <h3 className="h6 mb-1">{s.title}</h3>
-                <p className="small muted mb-0">{s.short}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <StageRoadmap current={stageIdx} total={STAGES.length} onSelect={(i) => setAppStage(STAGES[i].id)} />
+        <StepCarousel label="Stage picker" count={STAGES.length} index={stageIdx} onChange={(i) => setAppStage(STAGES[i].id)}>
+          <div
+            className="card stage-card selected p-3"
+            role="button"
+            tabIndex={0}
+            aria-pressed="true"
+            aria-label={`${stage.title} — selected stage`}
+            onClick={() => setAppStage(stage.id)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAppStage(stage.id); } }}
+          >
+            <h3 className="h6 mb-1">{stage.title}</h3>
+            <p className="small muted mb-0">{stage.short}</p>
+          </div>
+        </StepCarousel>
 
         <div className="mt-3">
           <h3 className="h6">{stage.title} — what to do now</h3>
@@ -231,39 +279,31 @@ export default function StartTab({
               <li key={i}>{w}</li>
             ))}
           </ol>
-          <p className="small muted mb-0">{stage.intro}</p>
+          <ShortText text={stage.intro} limit={200} className="small muted mb-0" />
           {stage.deadlines.length > 0 && (
-            <div className="mt-2">
-              <strong className="small">Deadlines at this stage:</strong>
+            <details className="lha-details mt-2">
+              <summary>Deadlines at this stage</summary>
               <ul className="small mb-0">
                 {stage.deadlines.map((d, i) => (
                   <li key={i}><strong>{d.title}:</strong> {d.body}</li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
         </div>
       </section>
 
-      {/* Problems people report */}
+      {/* Problems people report — one at a time */}
       <section className="card p-3">
         <h2 className="section-title h5">What people in your position actually face</h2>
-        <p className="muted small">
-          From surveys and studies of self-represented litigants — in their own terms, with sample sizes and dates
-          shown honestly. This app was built around these problems: cost, confusion about first steps, document
-          chaos, and finding help.
-        </p>
-        <div className="row g-3">
-          {PROBLEMS.map((p, i) => (
-            <div key={i} className="col-12 col-md-6">
-              <div className="card h-100 p-3">
-                <p className="mb-1"><strong>&ldquo;{p.quote}&rdquo;</strong></p>
-                <p className="small muted mb-0">{p.evidence}</p>
-                <p className="small muted mb-0">Source: {p.source}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <p className="muted small">In their own words, from surveys of self-represented litigants.</p>
+        <StepCarousel label="Problems people report" count={PROBLEMS.length} index={problemIdx} onChange={setProblemIdx}>
+          <div className="card p-3">
+            <p className="mb-1"><strong>&ldquo;{problem.quote}&rdquo;</strong></p>
+            <ShortText text={problem.evidence} className="small muted mb-0" />
+            <p className="small muted mb-0">Source: {problem.source}</p>
+          </div>
+        </StepCarousel>
       </section>
     </div>
   );

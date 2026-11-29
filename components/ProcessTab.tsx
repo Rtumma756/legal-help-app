@@ -1,15 +1,19 @@
 // The Process tab: which court, the 10-step defendant's road (filterable by
 // stage), key forms, limitation periods, and common mistakes.
+// UI pass: the road and the mistakes are one step at a time (swipeable
+// carousel); long intros collapsed behind "Learn more".
 "use client";
 
 import { useMemo, useState } from "react";
 import { KEY_FORMS, LIMITATIONS, MISTAKES, PROCESS_STEPS, WHICH_COURT } from "../lib/data";
 import { STAGES } from "../lib/stages";
 import type { StageId } from "../lib/types";
-import { Disclaimer, SearchInput } from "./ui";
+import { Disclaimer, SearchInput, ShortText, StepCarousel } from "./ui";
 
 export default function ProcessTab({ appStage, setAppStage }: { appStage: StageId; setAppStage: (s: StageId) => void }) {
   const [formQuery, setFormQuery] = useState("");
+  const [stepIdx, setStepIdx] = useState(0);
+  const [mistakeIdx, setMistakeIdx] = useState(0);
   const stage = STAGES.find((s) => s.id === appStage) ?? STAGES[1];
   const filteredSteps = useMemo(() => {
     if (stage.processSteps.length === 0) return PROCESS_STEPS;
@@ -19,6 +23,8 @@ export default function ProcessTab({ appStage, setAppStage }: { appStage: StageI
   const forms = KEY_FORMS.filter((f) =>
     `${f.form} ${f.name} ${f.when}`.toLowerCase().includes(formQuery.toLowerCase()),
   );
+  const step = filteredSteps[Math.min(stepIdx, filteredSteps.length - 1)];
+  const mistake = MISTAKES[Math.min(mistakeIdx, MISTAKES.length - 1)];
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -27,9 +33,8 @@ export default function ProcessTab({ appStage, setAppStage }: { appStage: StageI
       <section className="card p-3">
         <h2 className="section-title h5">Which court?</h2>
         <p className="muted small">
-          Filing in the wrong court or track can mean transfer, delay, or starting over. The Small Claims limit
-          rose from $35,000 to <strong>$50,000 on 1 Oct 2025</strong> (O. Reg. 42/25) — many guides, including
-          the Ontario Courts&apos; own &ldquo;Steps to a Civil Case&rdquo;, still say $35,000.
+          The Small Claims limit rose from $35,000 to <strong>$50,000 on 1 Oct 2025</strong> (O. Reg. 42/25) —
+          many guides still say $35,000.
         </p>
         <div className="table-responsive">
           <table className="table table-hover">
@@ -47,35 +52,28 @@ export default function ProcessTab({ appStage, setAppStage }: { appStage: StageI
         <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
           <h2 className="section-title h5 mb-0">The defendant&apos;s road — 10 steps</h2>
           <span className="ms-auto small muted">Filter by stage:</span>
-          <select className="form-select w-auto" value={appStage} onChange={(e) => setAppStage(e.target.value as StageId)} aria-label="Filter process by stage">
+          <select className="form-select w-auto" value={appStage} onChange={(e) => { setAppStage(e.target.value as StageId); setStepIdx(0); }} aria-label="Filter process by stage">
             {STAGES.map((s) => (
               <option key={s.id} value={s.id}>{s.title}</option>
             ))}
           </select>
         </div>
-        {stage.processSteps.length === 0 ? (
-          <p className="muted small">
-            The &ldquo;{stage.title}&rdquo; stage sits outside the standard court road — see the stage guidance on
-            the Start tab. Showing all 10 steps below.
-          </p>
-        ) : (
-          <p className="muted small">
-            Showing the steps that matter at the &ldquo;{stage.title}&rdquo; stage. Change the stage to see a
-            different slice of the road.
-          </p>
-        )}
-        <ol className="list-group list-group-numbered">
-          {filteredSteps.map((s) => (
-            <li key={s.n} className="list-group-item">
-              <strong>{s.title}</strong>
-              <p className="mb-1 small">{s.body}</p>
-              {s.forms.length > 0 && (
-                <p className="mb-1 small muted">Forms: {s.forms.join(", ")}</p>
+        <p className="muted small">
+          Showing the steps that matter at the &ldquo;{stage.title}&rdquo; stage.
+          {stage.processSteps.length === 0 && " This stage sits outside the standard court road — showing all 10 steps."}
+        </p>
+        {step && (
+          <StepCarousel label="Defendant's road" count={filteredSteps.length} index={Math.min(stepIdx, filteredSteps.length - 1)} onChange={setStepIdx}>
+            <div className="card p-3">
+              <h3 className="h6">Step {step.n} — {step.title}</h3>
+              <ShortText text={step.body} className="mb-1 small" />
+              {step.forms.length > 0 && (
+                <p className="mb-1 small muted">Forms: {step.forms.join(", ")}</p>
               )}
-              <p className="mb-0 small muted">Source: <a href={s.source} target="_blank" rel="noreferrer">{s.source}</a></p>
-            </li>
-          ))}
-        </ol>
+              <p className="mb-0 small muted">Source: <a href={step.source} target="_blank" rel="noreferrer">{step.source}</a></p>
+            </div>
+          </StepCarousel>
+        )}
       </section>
 
       <section className="card p-3">
@@ -113,15 +111,17 @@ export default function ProcessTab({ appStage, setAppStage }: { appStage: StageI
       <section className="card p-3">
         <h2 className="section-title h5">Mistakes self-represented people most often make</h2>
         <p className="muted small">
-          From lawyer-written guides and court sources. Self-represented litigants are held to the same standard
-          as represented parties — judges and court staff cannot give legal advice, and not having a lawyer does
-          not excuse non-compliance with the Rules.
+          Self-represented litigants are held to the same standard as represented parties — not having a lawyer
+          does not excuse non-compliance with the Rules.
         </p>
-        <ol className="mb-0">
-          {MISTAKES.map((m) => (
-            <li key={m.title} className="mb-2"><strong>{m.title}.</strong> {m.body}</li>
-          ))}
-        </ol>
+        {mistake && (
+          <StepCarousel label="Common mistakes" count={MISTAKES.length} index={mistakeIdx} onChange={setMistakeIdx}>
+            <div className="card p-3">
+              <h3 className="h6">{mistake.title}</h3>
+              <ShortText text={mistake.body} className="mb-0 small" />
+            </div>
+          </StepCarousel>
+        )}
       </section>
     </div>
   );

@@ -77,9 +77,7 @@ export default function Home() {
               ))}
             </nav>
             <div className="mt-auto pt-3 small d-none d-lg-block">
-              <p className="mb-1">Facts researched 28 Nov 2026.</p>
-              <p className="mb-1">General information only — not legal advice.</p>
-              <p className="mb-0">Your data stays in this browser.</p>
+              <p className="mb-0">General information only — not legal advice.</p>
             </div>
           </aside>
 
@@ -111,17 +109,21 @@ export default function Home() {
             {tab === "sources" && <SourcesTab />}
 
             <footer className="mt-4 pt-3 border-top small muted">
-              <p className="mb-1">
-                <strong>Not legal advice.</strong> This app gives general information, direction and organisation
-                only. It does not create a solicitor–client relationship. Facts were researched 28 Nov 2026;
-                deadlines, limits and fees change — re-check them against Ontario.ca or e-Laws, or ask a lawyer,
-                before relying on them. Court fees index to inflation from 1 Jan 2027.
-              </p>
-              <p className="mb-0">
-                If you have been served with a claim, act quickly — in Ontario you generally have 20 days to
-                file a defence. If you are in crisis, call 911. For free legal help, start with the Free Help
-                tab: Pro Bono Ontario 1-855-255-7256.
-              </p>
+              <div className="mb-0">
+                <strong>Not legal advice.</strong> General information only — direction and organisation, not a
+                lawyer. Facts researched 28 Nov 2026.{" "}
+                <details className="d-inline">
+                  <summary className="d-inline">Learn more</summary>
+                  <span>
+                    {" "}This app does not create a solicitor–client relationship. Deadlines, limits and fees
+                    change — re-check them against Ontario.ca or e-Laws, or ask a lawyer, before relying on them.
+                    Court fees index to inflation from 1 Jan 2027. Your data stays in this browser. If you have
+                    been served with a claim, act quickly — in Ontario you generally have 20 days to file a
+                    defence. If you are in crisis, call 911. For free legal help, start with the Free Help tab:
+                    Pro Bono Ontario 1-855-255-7256.
+                  </span>
+                </details>
+              </div>
             </footer>
           </main>
         </div>

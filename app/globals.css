@@ -235,3 +235,126 @@ a {
 .progress-thin {
   height: 6px;
 }
+
+/* Step carousel: one thing at a time, swipeable on mobile. */
+.step-carousel {
+  touch-action: pan-y;
+  outline-offset: 2px;
+}
+.step-carousel:focus-visible {
+  outline: 2px solid var(--lha-primary);
+  outline-offset: 2px;
+}
+.step-dot {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.step-dot span {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--lha-primary);
+  background: transparent;
+  display: block;
+}
+.step-dot.active span {
+  background: var(--lha-primary);
+}
+.step-carousel-controls .btn {
+  min-height: 38px;
+}
+
+/* 9-stage roadmap strip */
+.stage-roadmap {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.stage-roadmap-item {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.stage-roadmap-item:last-child {
+  flex: 0 0 auto;
+}
+.stage-roadmap-line {
+  flex: 1;
+  height: 2px;
+  background: var(--lha-border);
+  min-width: 6px;
+}
+.stage-roadmap-line.done {
+  background: var(--lha-primary);
+}
+.stage-roadmap-dot {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--lha-border);
+  background: var(--lha-surface);
+  color: var(--lha-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+button.stage-roadmap-dot {
+  cursor: pointer;
+}
+.stage-roadmap-dot.done {
+  border-color: var(--lha-primary);
+  color: var(--lha-primary);
+}
+.stage-roadmap-dot.current {
+  border-color: var(--lha-primary);
+  background: var(--lha-primary);
+  color: #fff;
+}
+
+/* Inline "Learn more" expanders — one line by default, detail on tap. */
+.disclaimer-strip details summary,
+.lha-details summary {
+  cursor: pointer;
+  color: var(--lha-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lha-details {
+  border: 1px solid var(--lha-border);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--lha-surface);
+}
+.lha-details summary {
+  font-weight: 600;
+}
+.lha-details > div {
+  margin-top: 0.5rem;
+}
+
+/* Mobile: keep everything inside 390px, no horizontal scroll. */
+html,
+body {
+  overflow-x: clip;
+}
+@media (max-width: 575.98px) {
+  .lha-topbar .btn {
+    min-height: 38px;
+  }
+  .table {
+    font-size: 0.9rem;
+  }
+}
+

@@ -9,7 +9,7 @@ import { FIRST_MEETING } from "../lib/data";
 import { formatDate, daysBetween, todayISO } from "../lib/deadlines";
 import type { Matter, StageId } from "../lib/types";
 import { newMatter, uid } from "../lib/types";
-import { CopyButton, Modal } from "./ui";
+import { CopyButton, Modal, StageRoadmap } from "./ui";
 
 type SubTab = "deadlines" | "tasks" | "chronology" | "documents" | "offers" | "costs" | "brief";
 
@@ -195,6 +195,7 @@ export default function MyCase({
 
       {/* Matter header */}
       <section className="card p-3">
+        <StageRoadmap current={Math.max(0, STAGES.findIndex((s) => s.id === matter.stage))} total={STAGES.length} />
         <div className="row g-3">
           <div className="col-md-3">
             <label className="form-label" htmlFor="m-name">Case name</label>
@@ -349,10 +350,16 @@ function DeadlinePanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m
   const sorted = matter.deadlines.slice().sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div>
-      <p className="muted small">
-        Record every deadline with its source document. Counting rule (Rule 3.01): exclude the day of service,
-        include the last day; if it falls on a weekend or court holiday, the next day that is not a holiday.
-      </p>
+      <div className="muted small">
+        Record every deadline with its source document.{" "}
+        <details className="d-inline">
+          <summary className="d-inline">Counting rule</summary>
+          <span>
+            {" "}Rule 3.01: exclude the day of service, include the last day; if it falls on a weekend or court
+            holiday, the next day that is not a holiday.
+          </span>
+        </details>
+      </div>
       <div className="row g-2 mb-3">
         <div className="col-md-5"><input className="form-control" placeholder="Deadline — e.g. File Statement of Defence" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Deadline title" /></div>
         <div className="col-md-3"><input type="date" className="form-control" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Deadline date" /></div>
@@ -398,8 +405,7 @@ function TaskPanel({ matter, patch, toast, filter, setFilter, visible }: {
   return (
     <div>
       <p className="muted small">
-        After every consultation, write down the next step, who is responsible, and any deadline. If you do not
-        retain the lawyer, do not assume the firm is monitoring your deadlines — responsibility stays with you.
+        After every consultation, write down the next step, who is responsible, and any deadline.
       </p>
       <div className="btn-group btn-group-sm mb-3" role="group" aria-label="Task filter">
         <button type="button" className={`btn ${filter === "stage" ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setFilter("stage")}>This stage only</button>
@@ -450,7 +456,7 @@ function ChronoPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: 
     <div>
       <p className="muted small">
         A one-page chronology — key events in date order — is the single most useful thing you can bring to a
-        lawyer. If you do not know an exact date, say so: approximate dates beat false confidence.
+        lawyer.
       </p>
       <div className="row g-2 mb-3">
         <div className="col-md-2"><input type="date" className="form-control" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Event date" /></div>
@@ -487,12 +493,17 @@ function DocsPanel({ matter, patch, toast, query, setQuery, visible, keyCount }:
   const [why, setWhy] = useState("");
   return (
     <div>
-      <p className="muted small">
+      <div className="muted small">
         Index, don&apos;t dump. List each document, its date, and why it matters — and star the 5–10 most
-        important. Name files <span className="kbd-chip">YYYY-MM-DD — [type] — [who/what]</span>. Preserve the
-        record as it exists: do not edit or delete unfavourable messages. At discovery (Rule 30) every relevant
-        document must be disclosed — even if it hurts your case.
-      </p>
+        important. Name files <span className="kbd-chip">YYYY-MM-DD — [type] — [who/what]</span>.{" "}
+        <details className="d-inline">
+          <summary className="d-inline">Learn more</summary>
+          <span>
+            {" "}Preserve the record as it exists: do not edit or delete unfavourable messages. At discovery
+            (Rule 30) every relevant document must be disclosed — even if it hurts your case.
+          </span>
+        </details>
+      </div>
       <div className="d-flex flex-wrap gap-2 mb-3 align-items-center">
         <input className="form-control w-auto flex-grow-1" type="search" placeholder="Search documents…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search documents" />
         <span className="badge bg-primary">{keyCount} / 10 key documents starred</span>
@@ -558,11 +569,17 @@ function OffersPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: 
     <div>
       <div className="alert alert-info">
         <strong>Rule 49 offers to settle change everything.</strong> A written offer made at least 7 days before
-        trial and left open until trial starts carries cost consequences: if a plaintiff beats their own offer at
-        trial, they get substantial indemnity costs after the offer date; if a defendant beats their offer, the
-        defendant gets partial indemnity costs from the offer date — even though the plaintiff &ldquo;won&rdquo;.
-        Failing to make, or unreasonably rejecting, a reasonable offer is a recognised source of adverse costs.
-        Most cases settle — only a small minority reach trial.
+        trial and left open until trial starts carries cost consequences.{" "}
+        <details className="d-inline">
+          <summary className="d-inline">Learn more</summary>
+          <span>
+            {" "}If a plaintiff beats their own offer at trial, they get substantial indemnity costs after the
+            offer date; if a defendant beats their offer, the defendant gets partial indemnity costs from the
+            offer date — even though the plaintiff &ldquo;won&rdquo;. Failing to make, or unreasonably rejecting,
+            a reasonable offer is a recognised source of adverse costs. Most cases settle — only a small minority
+            reach trial.
+          </span>
+        </details>
       </div>
       <div className="row g-2 mb-3">
         <div className="col-md-2">
@@ -613,10 +630,8 @@ function CostsPanel({ matter, patch, toast, total }: {
   return (
     <div>
       <p className="muted small">
-        Log fees and disbursements stage by stage, and compare them against the estimate your lawyer gave you for
-        that stage. Ask for stage-by-stage estimates (pleadings, discovery, motions, trial) rather than one
-        end-to-end figure. If a bill seems wrong, ask for an explanation — Ontario has a statutory assessment
-        process under the Solicitors Act.
+        Log fees and disbursements stage by stage, and compare them against your lawyer&apos;s estimate for that
+        stage.
       </p>
       <div className="row g-2 mb-3">
         <div className="col-md-2">
@@ -674,8 +689,7 @@ function BriefPanel({ matter, patch, brief, toast }: {
     <div>
       <p className="muted small">
         This brief is built from everything in this case — deadlines, chronology, key documents, offers and costs.
-        Copy it, print it, or take it to your first meeting. An hour of your time compiling documents saves your
-        lawyer multiple hours (at a higher rate) sorting through them.
+        Copy it, print it, or take it to your first meeting.
       </p>
       <div className="mb-3">
         <label className="form-label" htmlFor="outcome">Desired outcome — in writing, in one short statement</label>

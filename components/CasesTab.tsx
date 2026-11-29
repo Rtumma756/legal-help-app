@@ -5,11 +5,13 @@
 
 import { useState } from "react";
 import { CASE_CATEGORIES, CASES_WARNING } from "../lib/cases";
-import { Disclaimer } from "./ui";
+import { Disclaimer, ShortText, StepCarousel } from "./ui";
 
 export default function CasesTab() {
   const [selectedId, setSelectedId] = useState(CASE_CATEGORIES[0]?.id ?? "");
+  const [exampleIdx, setExampleIdx] = useState(0);
   const cat = CASE_CATEGORIES.find((c) => c.id === selectedId) ?? CASE_CATEGORIES[0];
+  const example = cat.examples[Math.min(exampleIdx, Math.max(cat.examples.length - 1, 0))];
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -24,7 +26,7 @@ export default function CasesTab() {
             key={c.id}
             type="button"
             className={`btn btn-sm ${c.id === cat.id ? "btn-primary" : "btn-outline-primary"}`}
-            onClick={() => setSelectedId(c.id)}
+            onClick={() => { setSelectedId(c.id); setExampleIdx(0); }}
             aria-pressed={c.id === cat.id}
           >
             {c.title}
@@ -37,9 +39,7 @@ export default function CasesTab() {
         <p><strong>What appears:</strong> {cat.appears}</p>
         <p><strong>Forum:</strong> {cat.forum}</p>
         <p><strong>Deadline / limitation trap:</strong> {cat.deadlineTrap}</p>
-        <p className="mb-0">
-          <strong>Typical results pattern (a pattern, not a prediction):</strong> {cat.pattern}
-        </p>
+        <ShortText text={cat.pattern} prefix={<strong>Typical results pattern (a pattern, not a prediction): </strong>} className="mb-0" />
       </section>
 
       {cat.examples.length === 0 ? (
@@ -52,39 +52,39 @@ export default function CasesTab() {
           </p>
         </section>
       ) : (
-        <div className="d-flex flex-column gap-3">
-          {cat.examples.map((ex, i) => (
-            <article key={i} className="card p-3">
-              <h3 className="h6 mb-1">{ex.caseName}</h3>
+        <StepCarousel label="Case examples" count={cat.examples.length} index={Math.min(exampleIdx, cat.examples.length - 1)} onChange={setExampleIdx}>
+          {example && (
+            <article className="card p-3">
+              <h3 className="h6 mb-1">{example.caseName}</h3>
               <p className="small muted mb-2">
-                {ex.noCitation ? (
+                {example.noCitation ? (
                   <span><strong>Citation not verified</strong> — the source gave a truncated CanLII link. Do not rely on a citation until it is verified on CanLII.</span>
                 ) : (
                   <span>
                     Citation:{" "}
                     <a
-                      href={`https://www.canlii.org/en/#search/type=decision&text=${encodeURIComponent(ex.caseName)}`}
+                      href={`https://www.canlii.org/en/#search/type=decision&text=${encodeURIComponent(example.caseName)}`}
                       target="_blank"
                       rel="noreferrer"
                       title="Search this case on CanLII — verify the citation there before relying on it"
                     >
-                      {ex.citation}
+                      {example.citation}
                     </a>{" "}
                     (search on CanLII — verify before relying on it)
                   </span>
                 )}
-                {ex.study && (
+                {example.study && (
                   <span className="badge bg-secondary ms-2">Lawyer&apos;s case study — names changed, not a published decision</span>
                 )}
               </p>
-              <p className="mb-1"><strong>Route:</strong> {ex.route}</p>
-              <p className="mb-1"><strong>Outcome:</strong> {ex.outcome}</p>
+              <ShortText text={example.route} prefix={<strong>Route: </strong>} className="mb-1" />
+              <ShortText text={example.outcome} prefix={<strong>Outcome: </strong>} className="mb-1" />
               <p className="mb-0 small muted">
-                Source actually read: <a href={ex.sourceUrl} target="_blank" rel="noreferrer">{ex.sourceLabel}</a>
+                Source actually read: <a href={example.sourceUrl} target="_blank" rel="noreferrer">{example.sourceLabel}</a>
               </p>
             </article>
-          ))}
-        </div>
+          )}
+        </StepCarousel>
       )}
 
       <div className="danger-strip" role="alert">

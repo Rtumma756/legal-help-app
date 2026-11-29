@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { FREE_HELP } from "../lib/data";
-import { Disclaimer, SearchInput } from "./ui";
+import { Disclaimer, SearchInput, ShortText } from "./ui";
 
 export default function HelpTab() {
   const [query, setQuery] = useState("");
@@ -17,9 +17,14 @@ export default function HelpTab() {
       <Disclaimer />
       <div className="alert alert-warning mb-0" role="alert">
         <strong>Legal Aid Ontario almost never pays for a general civil case.</strong> Its certificates are for
-        criminal, family, immigration/refugee and domestic-violence matters. General civil litigation (contract,
-        debt, property, personal injury) is very limited and not routinely covered by a certificate. The realistic
-        free and low-cost routes for civil cases are below.
+        criminal, family, immigration/refugee and domestic-violence matters.{" "}
+        <details className="d-inline">
+          <summary className="d-inline">Learn more</summary>
+          <span>
+            {" "}General civil litigation (contract, debt, property, personal injury) is very limited and not
+            routinely covered by a certificate. The realistic free and low-cost routes for civil cases are below.
+          </span>
+        </details>
       </div>
 
       <div>
@@ -33,10 +38,15 @@ export default function HelpTab() {
           <div key={h.name} className="col-12 col-md-6">
             <article className="card h-100 p-3">
               <h2 className="h6 mb-1">{h.name}</h2>
-              <p className="mb-2">{h.what}</p>
-              <p className="small mb-2"><strong>Who qualifies:</strong> {h.who}</p>
+              <ShortText text={h.what} className="mb-2" />
               <p className="small mb-2"><strong>Contact:</strong> {h.contact}</p>
-              {h.caution && <p className="small mb-2 text-warning-emphasis"><strong>Note:</strong> {h.caution}</p>}
+              <details className="lha-details mb-2">
+                <summary>Who qualifies &amp; notes</summary>
+                <div>
+                  <p className="small mb-2"><strong>Who qualifies:</strong> {h.who}</p>
+                  {h.caution && <p className="small mb-0 text-warning-emphasis"><strong>Note:</strong> {h.caution}</p>}
+                </div>
+              </details>
               <p className="mb-0">
                 <a href={h.link} target="_blank" rel="noreferrer">{h.link}</a>
               </p>
@@ -45,15 +55,15 @@ export default function HelpTab() {
         ))}
       </div>
 
-      <section className="card p-3">
-        <h2 className="section-title h5">Before you call anyone</h2>
+      <details className="lha-details">
+        <summary>Before you call anyone</summary>
         <ul className="mb-0">
           <li>Have the document in front of you — the date you received it matters more than the date on it.</li>
           <li>Write down your one-sentence version of what happened, and the outcome you want.</li>
           <li>Ask what the service can and cannot do for you (advice vs information vs representation) and whether there is a time limit on the call.</li>
           <li>If you are told to call somewhere else, ask for the name, number and hours — and write them down before you hang up.</li>
         </ul>
-      </section>
+      </details>
     </div>
   );
 }
