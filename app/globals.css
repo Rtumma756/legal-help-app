@@ -47,15 +47,16 @@
 
 /* Realistic courthouse backdrop (light mode only).
    One photographic image — a person with a folder of documents walking
-   up courthouse steps, seen from behind at mid-distance — kept well
-   behind a strong pale scrim (photos need a heavier scrim than abstract
-   art) so text stays fully readable; content cards keep their own solid
-   surfaces. Dark mode disables the image entirely rather than hurting
-   contrast. */
+   up courthouse steps, seen from behind at mid-distance. The body scrim
+   is a vertical gradient: heavier at the top and bottom of the viewport
+   (where the topbar and footer sit directly on the photo) and lighter
+   mid-viewport so the photo reads clearly in the gutters. Content cards
+   keep their own solid surfaces. Dark mode disables the image entirely
+   rather than hurting contrast. */
 body {
   background-color: var(--lha-bg);
   background-image:
-    linear-gradient(rgba(246, 247, 249, 0.92), rgba(246, 247, 249, 0.92)),
+    linear-gradient(rgba(246, 247, 249, 0.80), rgba(246, 247, 249, 0.55) 25%, rgba(246, 247, 249, 0.55) 75%, rgba(246, 247, 249, 0.80)),
     url("/courthouse-steps-bg.jpg");
   background-size: cover;
   background-position: center 30%;
@@ -95,6 +96,32 @@ a {
   background: linear-gradient(135deg, var(--lha-hero-from) 0%, var(--lha-hero-to) 100%);
   color: #fff;
   border-radius: 1rem;
+}
+
+/* Light mode: the hero carries the courthouse photo under a dark overlay
+   so the scene is visible in the banner while the white hero text stays
+   readable. Dark mode keeps the plain gradient (see below). */
+[data-bs-theme="light"] .hero {
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.55)),
+    url("/courthouse-steps-bg.jpg") center 30% / cover no-repeat;
+}
+
+/* Light-mode local protection for text sitting directly on the photo.
+   The theme button's grey text measured 4.25:1 over the photo at the old
+   0.92 scrim, so it gets a solid pale backplate; the footer muted text
+   gets a solid pale pill (a translucent one still fails 4.5:1 over the
+   darkest photo pixels). Dark mode is untouched — no photo there. */
+[data-bs-theme="light"] .lha-topbar .btn-outline-secondary {
+  background: #ffffff;
+}
+
+[data-bs-theme="light"] main footer {
+  background: var(--lha-surface);
+  border: 1px solid var(--lha-border);
+  border-top: none;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
 }
 
 .hero h1 {
