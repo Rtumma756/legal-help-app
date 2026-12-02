@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useAppStage, useMatters, useTheme, type Theme } from "../lib/store";
 import { daysBetween, todayISO } from "../lib/deadlines";
-import type { Matter } from "../lib/types";
+import type { Matter, StageId } from "../lib/types";
 import { ToastWrap, useToasts } from "../components/ui";
 import StartTab from "../components/StartTab";
 import MyCase from "../components/MyCase";
@@ -14,9 +14,12 @@ import CasesTab from "../components/CasesTab";
 import CostsTab from "../components/CostsTab";
 import HelpTab from "../components/HelpTab";
 import SourcesTab from "../components/SourcesTab";
+import FormsTab from "../components/FormsTab";
+import HearingPrep from "../components/HearingPrep";
+import ChangesTab from "../components/ChangesTab";
 import Genie from "../components/Genie";
 
-type Tab = "start" | "case" | "process" | "cases" | "costs" | "help" | "sources";
+type Tab = "start" | "case" | "process" | "cases" | "costs" | "help" | "sources" | "forms" | "hearing" | "changes";
 
 const TABS: Array<{ id: Tab; label: string; icon: string }> = [
   { id: "start", label: "Start here", icon: "⌂" },
@@ -26,6 +29,9 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
   { id: "costs", label: "Costs", icon: "$" },
   { id: "help", label: "Free Help", icon: "✆" },
   { id: "sources", label: "Sources", icon: "⎘" },
+  { id: "forms", label: "Court Forms", icon: "✎" },
+  { id: "hearing", label: "Hearing Prep", icon: "⚖" },
+  { id: "changes", label: "What's Changed", icon: "↻" },
 ];
 
 const THEME_LABEL: Record<Theme, string> = { auto: "Auto", light: "Light", dark: "Dark" };
@@ -36,6 +42,14 @@ export default function Home() {
   const [appStage, setAppStage] = useAppStage();
   const [theme, setTheme] = useTheme();
   const { toasts, toast } = useToasts();
+  // Jumping to the Forms tab from a stage or a case event re-filters it to
+  // that stage (FormsTab watches this seed). Null = no jump requested.
+  const [formsStage, setFormsStage] = useState<StageId | null>(null);
+
+  function goToForms(stage: StageId) {
+    setFormsStage(stage);
+    setTab("forms");
+  }
 
   const openDeadlines = matters.flatMap((m) => m.deadlines.filter((d) => !d.done));
   const urgent = openDeadlines.filter((d) => daysBetween(todayISO(), d.date) <= 7).length;
@@ -100,14 +114,17 @@ export default function Home() {
             </div>
 
             {tab === "start" && (
-              <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} />
+              <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} onGoToForms={goToForms} />
             )}
-            {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} />}
-            {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} />}
+            {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} onGoToForms={goToForms} />}
+            {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} onGoToForms={goToForms} />}
             {tab === "cases" && <CasesTab />}
             {tab === "costs" && <CostsTab />}
             {tab === "help" && <HelpTab />}
             {tab === "sources" && <SourcesTab />}
+            {tab === "forms" && <FormsTab stage={appStage} filterSeed={formsStage} />}
+            {tab === "hearing" && <HearingPrep matters={matters} updateMatters={updateMatters} toast={toast} />}
+            {tab === "changes" && <ChangesTab />}
 
             <footer className="mt-4 pt-3 border-top small muted">
               <div className="mb-0">

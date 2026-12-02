@@ -27,10 +27,12 @@ export default function MyCase({
   matters,
   updateMatters,
   toast,
+  onGoToForms,
 }: {
   matters: Matter[];
   updateMatters: (updater: (prev: Matter[]) => Matter[]) => void;
   toast: (t: string) => void;
+  onGoToForms: (s: StageId) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string>("");
   const [subTab, setSubTab] = useState<SubTab>("deadlines");
@@ -136,6 +138,15 @@ export default function MyCase({
     const total = m.costs.reduce((s, c) => s + c.amount, 0);
     lines.push(`Total recorded: $${total.toLocaleString("en-CA", { minimumFractionDigits: 2 })}`);
     m.costs.forEach((c) => lines.push(`- ${c.date} [${c.stage}] ${c.description}: $${c.amount.toLocaleString("en-CA", { minimumFractionDigits: 2 })} (${c.kind})`));
+    lines.push("");
+    lines.push("HEARING PREPARATION");
+    const hp = m.hearingPrep;
+    if (hp && (hp.checked.length > 0 || hp.notes.trim())) {
+      if (hp.checked.length > 0) lines.push(`Ready (${hp.checked.length} items): ${hp.checked.map((c) => c.split(".")[0]).join("; ")}`);
+      if (hp.notes.trim()) lines.push(`Practice notes: ${hp.notes.trim()}`);
+    } else {
+      lines.push("— no hearing preparation recorded yet —");
+    }
     lines.push("");
     lines.push("DESIRED OUTCOME");
     lines.push(m.outcome || "— not written yet —");
@@ -302,7 +313,7 @@ export default function MyCase({
             <TaskPanel matter={matter} patch={(p) => patchMatter(matter.id, p)} toast={toast} filter={taskFilter} setFilter={setTaskFilter} visible={stageTasks} />
           )}
           {subTab === "chronology" && (
-            <ChronoPanel matter={matter} patch={(p) => patchMatter(matter.id, p)} toast={toast} />
+            <ChronoPanel matter={matter} patch={(p) => patchMatter(matter.id, p)} toast={toast} onGoToForms={onGoToForms} />
           )}
           {subTab === "documents" && (
             <DocsPanel matter={matter} patch={(p) => patchMatter(matter.id, p)} toast={toast} query={docQuery} setQuery={setDocQuery} visible={filteredDocs} keyCount={keyCount} />
@@ -465,7 +476,7 @@ function TaskPanel({ matter, patch, toast, filter, setFilter, visible }: {
   );
 }
 
-function ChronoPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: Matter) => Matter) => void; toast: (t: string) => void }) {
+function ChronoPanel({ matter, patch, toast, onGoToForms }: { matter: Matter; patch: (p: (m: Matter) => Matter) => void; toast: (t: string) => void; onGoToForms: (s: StageId) => void }) {
   // Structured case organizer (upgraded from the plain chronology, Dec 2, 2026):
   // five fields per event — what happened, when, who was involved, which
   // documents support it, what response or action followed — plus a per-event
@@ -480,6 +491,7 @@ function ChronoPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: 
   const [evidenceLabel, setEvidenceLabel] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const sorted = matter.chronology.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const eventStage = STAGES.find((s) => s.id === matter.stage);
 
   function resetForm() {
     setDate(""); setTitle(""); setDetail(""); setWho(""); setResponse("");
@@ -653,6 +665,13 @@ function ChronoPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: 
                       })}
                     </ul>
                   </details>
+                  <div className="small mt-1">
+                    <span className="muted">Filing something about this event? </span>
+                    <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => onGoToForms(matter.stage)}>
+                      Court forms for the {eventStage?.title ?? "current"} stage
+                      {eventStage && eventStage.forms.length > 0 ? ` (${eventStage.forms.join(", ")})` : ""} →
+                    </button>
+                  </div>
                 </div>
                 <div className="d-flex gap-1">
                   <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => startEdit(e)}>Edit</button>

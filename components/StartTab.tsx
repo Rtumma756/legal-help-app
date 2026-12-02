@@ -55,11 +55,13 @@ export default function StartTab({
   setAppStage,
   onCreateMatter,
   toast,
+  onGoToForms,
 }: {
   appStage: StageId;
   setAppStage: (s: StageId) => void;
   onCreateMatter: (m: Matter) => void;
   toast: (t: string) => void;
+  onGoToForms: (s: StageId) => void;
 }) {
   // Calculator inputs persist in localStorage (see lib/store useCalculator)
   // so they survive tab switches and reloads, like case data.
@@ -295,6 +297,24 @@ export default function StartTab({
             ))}
           </ol>
           <ShortText text={stage.intro} limit={200} className="small muted mb-0" />
+          <p className="small mt-2 mb-0">
+            <strong>Court forms for this stage:</strong>{" "}
+            {stage.forms.length > 0 ? (
+              <>
+                {stage.forms.join(", ")} —{" "}
+                <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => onGoToForms(stage.id)}>
+                  open the form guide →
+                </button>
+              </>
+            ) : (
+              <>
+                none verified in the research for this stage —{" "}
+                <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => onGoToForms(stage.id)}>
+                  see the full form list →
+                </button>
+              </>
+            )}
+          </p>
           {stage.deadlines.length > 0 && (
             <details className="lha-details mt-2">
               <summary>Deadlines at this stage</summary>

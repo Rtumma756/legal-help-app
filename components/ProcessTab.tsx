@@ -10,7 +10,7 @@ import { STAGES } from "../lib/stages";
 import type { StageId } from "../lib/types";
 import { Disclaimer, SearchInput, ShortText, StepCarousel } from "./ui";
 
-export default function ProcessTab({ appStage, setAppStage }: { appStage: StageId; setAppStage: (s: StageId) => void }) {
+export default function ProcessTab({ appStage, setAppStage, onGoToForms }: { appStage: StageId; setAppStage: (s: StageId) => void; onGoToForms: (s: StageId) => void }) {
   const [formQuery, setFormQuery] = useState("");
   const [stepIdx, setStepIdx] = useState(0);
   const [mistakeIdx, setMistakeIdx] = useState(0);
@@ -87,6 +87,13 @@ export default function ProcessTab({ appStage, setAppStage }: { appStage: StageI
 
       <section className="card p-3">
         <h2 className="section-title h5">Key court forms</h2>
+        <p className="muted small">
+          The table below is a quick reference. For the guided version — pick your situation, see the deadline
+          and fee where verified, and what to have ready —{" "}
+          <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => onGoToForms(appStage)}>
+            open the form guide for the {stage.title} stage →
+          </button>
+        </p>
         <div className="mb-3">
           <SearchInput value={formQuery} onChange={setFormQuery} placeholder="Search forms — e.g. 18A, defence, affidavit…" label="Search forms" />
         </div>

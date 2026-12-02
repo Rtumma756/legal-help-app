@@ -16,6 +16,9 @@ export interface Stage {
   keyFacts: string[];
   processSteps: number[];
   links: Array<{ label: string; url: string }>;
+  // Court forms verified for this stage (see lib/forms.ts). Empty where the
+  // research verified no form for the stage — the Forms tab says so.
+  forms: string[];
 }
 
 export const STAGES: Stage[] = [
@@ -92,6 +95,7 @@ export const STAGES: Stage[] = [
       { label: "Law Society Referral Service (free 30-min consultation)", url: "https://www.findlegalhelp.ca" },
       { label: "CanLII — free decisions and legislation", url: "https://www.canlii.org/" },
     ],
+    forms: ["14A/14B", "7A", "14C"],
   },
   {
     id: "served",
@@ -171,6 +175,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "Pro Bono Ontario hotline (1-855-255-7256)", url: "https://www.probonoontario.org/free-legal-advice-hotline/" },
     ],
+    forms: ["18A", "18B", "9A", "16B", "8A", "11.2A", "15A", "19D"],
   },
   {
     id: "pleadings",
@@ -240,6 +245,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "CanLII — free decisions and legislation", url: "https://www.canlii.org/" },
     ],
+    forms: ["27A/27B", "28A", "29A", "10A"],
   },
   {
     id: "discovery",
@@ -313,6 +319,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "CanLII — free decisions and legislation", url: "https://www.canlii.org/" },
     ],
+    forms: ["30A/30B", "34A"],
   },
   {
     id: "mediation",
@@ -387,6 +394,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "Pro Bono Ontario hotline (1-855-255-7256)", url: "https://www.probonoontario.org/free-legal-advice-hotline/" },
     ],
+    forms: ["13A"],
   },
   {
     id: "pretrial",
@@ -461,6 +469,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "CanLII — free decisions and legislation", url: "https://www.canlii.org/" },
     ],
+    forms: ["47A", "53A", "13A"],
   },
   {
     id: "postjudgment",
@@ -528,6 +537,7 @@ export const STAGES: Stage[] = [
       { label: "Pro Bono Ontario hotline (1-855-255-7256)", url: "https://www.probonoontario.org/free-legal-advice-hotline/" },
       { label: "Law Society Referral Service (free 30-min consultation)", url: "https://www.findlegalhelp.ca" },
     ],
+    forms: [],
   },
   {
     id: "insolvency",
@@ -582,6 +592,7 @@ export const STAGES: Stage[] = [
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
       { label: "Law Society Referral Service (free 30-min consultation)", url: "https://www.findlegalhelp.ca" },
     ],
+    forms: [],
   },
   {
     id: "appeal",
@@ -636,6 +647,7 @@ export const STAGES: Stage[] = [
       { label: "Pro Bono Ontario hotline (1-855-255-7256)", url: "https://www.probonoontario.org/free-legal-advice-hotline/" },
       { label: "Steps to Justice", url: "https://stepstojustice.ca/" },
     ],
+    forms: [],
   },
 ];
 

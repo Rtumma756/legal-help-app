@@ -109,6 +109,7 @@ export interface Matter {
   costs: CostEntry[];
   questions: string[];
   outcome: string;
+  hearingPrep?: { checked: string[]; notes: string }; // Hearing Prep tab — optional, older stored matters do not have it
 }
 
 export function newMatter(partial: Partial<Matter> & { name: string }): Matter {
