@@ -24,11 +24,28 @@ export const STAGE_ORDER: StageId[] = [
   "appeal",
 ];
 
+export interface EvidenceItem {
+  id: string;
+  label: string; // e.g. "Signed contract", "Photos of the damage"
+  have: boolean; // true = proof held, false = still missing
+}
+
+// One entry in the structured case organizer (the Chronology tab of My Case).
+// The five organizer fields: what happened (title), when (date), who was
+// involved (who), what documents support it (docIds → matter.documents),
+// what response or action followed (response). `evidence` is the per-entry
+// evidence checklist: what proof exists and what is still missing.
+// who / response / docIds / evidence were added Dec 2, 2026 — older stored
+// entries do not have them, so they are optional and render as empty.
 export interface ChronoEvent {
   id: string;
   date: string; // YYYY-MM-DD
   title: string;
   detail: string;
+  who?: string;
+  response?: string;
+  docIds?: string[];
+  evidence?: EvidenceItem[];
 }
 
 export interface DocItem {

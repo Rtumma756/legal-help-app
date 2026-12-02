@@ -6,8 +6,8 @@
 import { useMemo, useState } from "react";
 import { STAGES } from "../lib/stages";
 import { FIRST_MEETING } from "../lib/data";
-import { formatDate, daysBetween, todayISO } from "../lib/deadlines";
-import type { Matter, StageId } from "../lib/types";
+import { formatDate, daysBetween, todayISO, computeDeadline, DEFENCE_TRACKS } from "../lib/deadlines";
+import type { Matter, StageId, ChronoEvent, EvidenceItem } from "../lib/types";
 import { newMatter, uid } from "../lib/types";
 import { CopyButton, Modal, StageRoadmap } from "./ui";
 
@@ -16,7 +16,7 @@ type SubTab = "deadlines" | "tasks" | "chronology" | "documents" | "offers" | "c
 const SUBTABS: Array<{ id: SubTab; label: string }> = [
   { id: "deadlines", label: "Deadlines" },
   { id: "tasks", label: "Tasks" },
-  { id: "chronology", label: "Chronology" },
+  { id: "chronology", label: "Case organizer" },
   { id: "documents", label: "Documents" },
   { id: "offers", label: "Rule 49 offers" },
   { id: "costs", label: "Costs" },
@@ -96,7 +96,19 @@ export default function MyCase({
     m.chronology
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date))
-      .forEach((e) => lines.push(`- ${e.date}: ${e.title}${e.detail ? ` — ${e.detail}` : ""}`));
+      .forEach((e) => {
+        lines.push(`- ${e.date}: ${e.title}${e.detail ? ` — ${e.detail}` : ""}`);
+        if (e.who) lines.push(`    Who was involved: ${e.who}`);
+        if (e.response) lines.push(`    Response / action that followed: ${e.response}`);
+        const linked = (e.docIds ?? [])
+          .map((id) => m.documents.find((d) => d.id === id)?.name)
+          .filter((n): n is string => Boolean(n));
+        if (linked.length > 0) lines.push(`    Supporting documents: ${linked.join("; ")}`);
+        const have = (e.evidence ?? []).filter((x) => x.have).map((x) => x.label);
+        const missing = (e.evidence ?? []).filter((x) => !x.have).map((x) => x.label);
+        if (have.length > 0) lines.push(`    Evidence held: ${have.join("; ")}`);
+        if (missing.length > 0) lines.push(`    Evidence still missing: ${missing.join("; ")}`);
+      });
     lines.push("");
     lines.push("KEY DOCUMENTS (5–10 most important)");
     const keyDocs = m.documents.filter((d) => d.key);
@@ -161,6 +173,9 @@ export default function MyCase({
 
   const stageTasks = taskFilter === "stage" ? matter.tasks.filter((t) => t.stage === matter.stage || t.stage === "") : matter.tasks;
   const keyCount = matter.documents.filter((d) => d.key).length;
+  const missingEvidence = matter.chronology
+    .flatMap((e) => e.evidence ?? [])
+    .filter((x) => !x.have).length;
   const filteredDocs = matter.documents.filter((d) =>
     `${d.name} ${d.category} ${d.why}`.toLowerCase().includes(docQuery.toLowerCase()),
   );
@@ -270,6 +285,9 @@ export default function MyCase({
                   )}
                   {t.id === "tasks" && matter.tasks.filter((t2) => !t2.done).length > 0 && (
                     <span className="badge bg-primary ms-1">{matter.tasks.filter((t2) => !t2.done).length}</span>
+                  )}
+                  {t.id === "chronology" && missingEvidence > 0 && (
+                    <span className="badge bg-warning text-dark ms-1" title="Evidence still missing">{missingEvidence} missing</span>
                   )}
                 </button>
               </li>
@@ -448,36 +466,202 @@ function TaskPanel({ matter, patch, toast, filter, setFilter, visible }: {
 }
 
 function ChronoPanel({ matter, patch, toast }: { matter: Matter; patch: (p: (m: Matter) => Matter) => void; toast: (t: string) => void }) {
+  // Structured case organizer (upgraded from the plain chronology, Dec 2, 2026):
+  // five fields per event — what happened, when, who was involved, which
+  // documents support it, what response or action followed — plus a per-event
+  // evidence checklist. Entries render as a timeline in date order.
   const [date, setDate] = useState("");
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
+  const [who, setWho] = useState("");
+  const [response, setResponse] = useState("");
+  const [docIds, setDocIds] = useState<string[]>([]);
+  const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
+  const [evidenceLabel, setEvidenceLabel] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const sorted = matter.chronology.slice().sort((a, b) => a.date.localeCompare(b.date));
+
+  function resetForm() {
+    setDate(""); setTitle(""); setDetail(""); setWho(""); setResponse("");
+    setDocIds([]); setEvidence([]); setEvidenceLabel(""); setEditingId(null);
+  }
+
+  function startEdit(e: ChronoEvent) {
+    // Pre-fill EVERYTHING — an edit that changes nothing must not drop a
+    // flag, a document link or an evidence item.
+    setDate(e.date); setTitle(e.title); setDetail(e.detail ?? "");
+    setWho(e.who ?? ""); setResponse(e.response ?? "");
+    setDocIds([...(e.docIds ?? [])]);
+    setEvidence((e.evidence ?? []).map((x) => ({ ...x })));
+    setEvidenceLabel(""); setEditingId(e.id);
+  }
+
+  function saveEntry() {
+    if (!date || !title.trim()) { toast("Add a date and a short description."); return; }
+    const entry: ChronoEvent = {
+      id: editingId ?? uid(), date, title: title.trim(), detail: detail.trim(),
+      who: who.trim(), response: response.trim(), docIds, evidence,
+    };
+    if (editingId) {
+      patch((m) => ({ ...m, chronology: m.chronology.map((x) => (x.id === editingId ? entry : x)) }));
+    } else {
+      patch((m) => ({ ...m, chronology: [...m.chronology, entry] }));
+    }
+    resetForm();
+    toast(editingId ? "Entry updated." : "Event added to the organizer.");
+  }
+
+  function addDeadline(track: (typeof DEFENCE_TRACKS)[number], e: ChronoEvent, dl: string) {
+    const titleText = `${track.label} — ${e.title}`;
+    if (matter.deadlines.some((d) => d.title === titleText && d.date === dl)) {
+      toast("That deadline is already in your Deadlines list.");
+      return;
+    }
+    patch((m) => ({
+      ...m,
+      deadlines: [...m.deadlines, { id: uid(), title: titleText, date: dl, done: false, note: track.detail }],
+    }));
+    toast(`Deadline added: ${track.label}, ${formatDate(dl)}.`);
+  }
+
   return (
     <div>
       <p className="muted small">
-        A one-page chronology — key events in date order — is the single most useful thing you can bring to a
-        lawyer.
+        Five things per event — what happened, when, who was involved, which documents support it, and what
+        response followed. The timeline below is your case story in date order — the single most useful thing
+        you can bring to a lawyer.
       </p>
-      <div className="row g-2 mb-3">
-        <div className="col-md-2"><input type="date" className="form-control" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Event date" /></div>
-        <div className="col-md-4"><input className="form-control" placeholder="What happened?" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Event title" /></div>
-        <div className="col-md-5"><input className="form-control" placeholder="Detail (optional)" value={detail} onChange={(e) => setDetail(e.target.value)} aria-label="Event detail" /></div>
-        <div className="col-md-1">
-          <button type="button" className="btn btn-primary w-100" onClick={() => {
-            if (!date || !title.trim()) { toast("Add a date and a short description."); return; }
-            patch((m) => ({ ...m, chronology: [...m.chronology, { id: uid(), date, title: title.trim(), detail: detail.trim() }] }));
-            setDate(""); setTitle(""); setDetail(""); toast("Event added.");
-          }}>Add</button>
+
+      {/* Entry form — add or edit */}
+      <div className="card p-3 mb-3">
+        <strong className="small d-block mb-2">{editingId ? "Edit event" : "Add an event"}</strong>
+        <div className="row g-2">
+          <div className="col-6 col-md-2">
+            <label className="form-label" htmlFor="co-date">When</label>
+            <input id="co-date" type="date" className="form-control" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Event date" />
+          </div>
+          <div className="col-12 col-md-5">
+            <label className="form-label" htmlFor="co-what">What happened?</label>
+            <input id="co-what" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Contractor stopped work" aria-label="What happened" />
+          </div>
+          <div className="col-12 col-md-5">
+            <label className="form-label" htmlFor="co-who">Who was involved?</label>
+            <input id="co-who" className="form-control" value={who} onChange={(e) => setWho(e.target.value)} placeholder="e.g. Me, the contractor, the site supervisor" aria-label="Who was involved" />
+          </div>
+          <div className="col-12 col-md-6">
+            <label className="form-label" htmlFor="co-detail">Detail (optional)</label>
+            <input id="co-detail" className="form-control" value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Short detail — amounts, what was said" aria-label="Event detail" />
+          </div>
+          <div className="col-12 col-md-6">
+            <label className="form-label" htmlFor="co-response">What response or action followed?</label>
+            <input id="co-response" className="form-control" value={response} onChange={(e) => setResponse(e.target.value)} placeholder="e.g. I emailed asking for a new date; no reply yet" aria-label="Response or action that followed" />
+          </div>
+        </div>
+
+        {/* Supporting documents — link from the Documents tab index */}
+        <div className="mt-3">
+          <span className="form-label d-block">Supporting documents</span>
+          {matter.documents.length === 0 && (
+            <p className="muted small mb-0">No documents indexed yet — add them on the Documents tab, then link them here.</p>
+          )}
+          {matter.documents.map((d) => (
+            <div key={d.id} className="form-check">
+              <input
+                type="checkbox"
+                className="form-check-input"
+                id={`co-doc-${d.id}`}
+                checked={docIds.includes(d.id)}
+                onChange={() => setDocIds((prev) => (prev.includes(d.id) ? prev.filter((x) => x !== d.id) : [...prev, d.id]))}
+              />
+              <label className="form-check-label small" htmlFor={`co-doc-${d.id}`}>{d.name} <span className="muted">· {d.category}</span></label>
+            </div>
+          ))}
+        </div>
+
+        {/* Evidence checklist — what proof exists, what is still missing */}
+        <div className="mt-3">
+          <span className="form-label d-block">Evidence checklist</span>
+          <div className="input-group input-group-sm mb-2" style={{ maxWidth: 420 }}>
+            <input className="form-control" placeholder="Proof needed — e.g. Signed contract" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} aria-label="Evidence item" />
+            <button type="button" className="btn btn-outline-primary" onClick={() => {
+              if (!evidenceLabel.trim()) return;
+              setEvidence((prev) => [...prev, { id: uid(), label: evidenceLabel.trim(), have: false }]);
+              setEvidenceLabel("");
+            }}>Add proof</button>
+          </div>
+          {evidence.length === 0 && <p className="muted small mb-0">No evidence listed yet — add each piece of proof this event needs.</p>}
+          <ul className="list-group list-group-flush">
+            {evidence.map((x) => (
+              <li key={x.id} className="list-group-item px-0 py-1 d-flex gap-2 align-items-center">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  checked={x.have}
+                  aria-label={`I have: ${x.label}`}
+                  onChange={() => setEvidence((prev) => prev.map((y) => (y.id === x.id ? { ...y, have: !y.have } : y)))}
+                />
+                <span className={`flex-grow-1 small ${x.have ? "" : "muted"}`}>{x.label} {x.have ? <span className="badge bg-success ms-1">have it</span> : <span className="badge bg-warning text-dark ms-1">still missing</span>}</span>
+                <button type="button" className="btn btn-sm btn-outline-danger" aria-label={`Remove evidence ${x.label}`} onClick={() => setEvidence((prev) => prev.filter((y) => y.id !== x.id))}>×</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="d-flex gap-2 mt-3">
+          <button type="button" className="btn btn-primary" onClick={saveEntry}>{editingId ? "Save changes" : "Add event"}</button>
+          {editingId && <button type="button" className="btn btn-outline-secondary" onClick={resetForm}>Cancel edit</button>}
         </div>
       </div>
+
       {sorted.length === 0 && <p className="muted">No events yet — start with the agreement, the first payment, and the first notice you received.</p>}
       <ol className="list-group list-group-numbered">
-        {sorted.map((e) => (
-          <li key={e.id} className="list-group-item d-flex flex-wrap gap-2 align-items-center">
-            <div className="flex-grow-1"><strong>{e.date}</strong> — {e.title}{e.detail && <span className="muted"> — {e.detail}</span>}</div>
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => patch((m) => ({ ...m, chronology: m.chronology.filter((x) => x.id !== e.id) }))}>Remove</button>
-          </li>
-        ))}
+        {sorted.map((e) => {
+          const linkedDocs = (e.docIds ?? [])
+            .map((id) => matter.documents.find((d) => d.id === id))
+            .filter((d): d is NonNullable<typeof d> => Boolean(d));
+          const haveCount = (e.evidence ?? []).filter((x) => x.have).length;
+          const missingCount = (e.evidence ?? []).length - haveCount;
+          return (
+            <li key={e.id} className="list-group-item">
+              <div className="d-flex flex-wrap gap-2 align-items-start">
+                <div className="flex-grow-1">
+                  <div><strong>{formatDate(e.date)}</strong> — {e.title}</div>
+                  {e.detail && <div className="small muted">{e.detail}</div>}
+                  {e.who && <div className="small"><strong>Who:</strong> {e.who}</div>}
+                  {e.response && <div className="small"><strong>Response / action:</strong> {e.response}</div>}
+                  {linkedDocs.length > 0 && (
+                    <div className="small"><strong>Documents:</strong> {linkedDocs.map((d) => d.name).join("; ")}</div>
+                  )}
+                  {(e.evidence ?? []).length > 0 && (
+                    <div className="small">
+                      <strong>Evidence:</strong> {haveCount} have · {missingCount} still missing
+                      <span className="muted"> — {(e.evidence ?? []).map((x) => `${x.have ? "✓" : "○"} ${x.label}`).join(" · ")}</span>
+                    </div>
+                  )}
+                  <details className="small mt-1">
+                    <summary>Deadlines from this date</summary>
+                    <div className="muted">Guide only — confirm with the court or a lawyer before relying on it.</div>
+                    <ul className="list-unstyled mb-0">
+                      {DEFENCE_TRACKS.map((t) => {
+                        const dl = computeDeadline(e.date, t.days);
+                        return (
+                          <li key={t.key} className="d-flex flex-wrap gap-2 align-items-center py-1">
+                            <span>{t.label}: <strong>{formatDate(dl)}</strong> <span className="muted">— {t.detail}</span></span>
+                            <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => addDeadline(t, e, dl)}>Add to Deadlines</button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                </div>
+                <div className="d-flex gap-1">
+                  <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => startEdit(e)}>Edit</button>
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => patch((m) => ({ ...m, chronology: m.chronology.filter((x) => x.id !== e.id) }))}>Remove</button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
@@ -545,7 +729,15 @@ function DocsPanel({ matter, patch, toast, query, setQuery, visible, keyCount }:
                     }}
                   >★</button>
                 </td>
-                <td><strong>{d.name}</strong></td>
+                <td>
+                  <strong>{d.name}</strong>
+                  {(() => {
+                    const usedIn = matter.chronology.filter((e) => (e.docIds ?? []).includes(d.id));
+                    return usedIn.length > 0 ? (
+                      <div className="small muted">Used in: {usedIn.map((e) => e.title).join("; ")}</div>
+                    ) : null;
+                  })()}
+                </td>
                 <td>{d.date}</td>
                 <td>{d.category}</td>
                 <td className="small muted">{d.why}</td>
