@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "smoke": "node scripts/smoke-check.mjs",
+    "regression": "npm run build && node scripts/smoke-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
