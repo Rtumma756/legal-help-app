@@ -1,0 +1,139 @@
+# Legal Help App quality bar — the good aspects, kept
+
+This file is the permanent record of what is good about the Legal Help App
+(Ontario civil litigation helper) and must never be lost to a new fix.
+Every item is covered by the regression suite in `tests/`, and no fix or
+update ships unless the suite is green.
+Last updated: Dec 3, 2026. Live: https://legal-help-app.vercel.app
+
+## Standing rules (never drop)
+
+1. **Direction and organisation ONLY — never legal advice.** This is the
+   core rule. The app gives general information, direction and
+   organisation for people facing Ontario civil (non-family,
+   non-criminal) litigation. It is not a lawyer, it gives no advice
+   about the user's own case, and it creates no solicitor–client
+   relationship. The "Not legal advice" disclaimer is on the homepage,
+   in the shared disclaimer component (`components/ui.tsx`), in the
+   lawyer-ready brief export, and in every Genie answer.
+2. **Genie refuses own-case advice.** Genie answers only from the app's
+   own content (deadlines, limits, fees, forms, process, free help) and
+   refuses conclusions about the user's own case, pointing to Pro Bono
+   Ontario (1-855-255-7256) or the Law Society Referral Service
+   (findlegalhelp.ca) instead (`lib/genie.ts`).
+3. **Case data lives only in the user's browser.** My Case matters,
+   chronology, documents, tasks and checklists are stored in
+   localStorage only — no account, no backend store for case data
+   (`lib/store.ts`). Genie talk transcripts live in memory only and are
+   wiped on End, idle auto-end, or panel close; no persisted Genie
+   history at all.
+4. **Facts are date-stamped and re-checkable, never presented as
+   settled law.** All facts were researched 28 Nov 2026 and are
+   date-stamped in the app. Every surface that states a deadline, limit
+   or fee tells the user to re-check it against Ontario.ca or e-Laws,
+   or ask a lawyer, before relying on it. Court fees index to inflation
+   from 1 Jan 2027 and must be re-checked.
+5. **Never claim a lawyer has reviewed it.** The lawyer review pack
+   (132 claims, Nov 28) is explicitly marked NOT yet reviewed by a
+   lawyer, and the app must never say otherwise until a human lawyer
+   has actually reviewed it. That review is the user's move.
+6. **Honest change tracking — no fake live feed.** The What's Changed
+   list is updated by hand, not a live feed, and says so in the app.
+   There is NO automatic daily fact-check in code: the daily
+   fact-check job's `refreshFacts` action has no implementation and no
+   live source behind it (`lib/changes.ts`). A change can happen
+   without appearing in the app — never imply otherwise.
+7. **Keep it simple and phone-sized.** Short screens, one thing at a
+   time, visuals over paragraphs, mobile-fit (Nov 29 UI clean-up).
+   No paywall, no account, no sign-in.
+
+## Proven good (with evidence)
+
+1. **Homepage loads and states the deal up front.** Confirmed by live
+   browser check Nov 28, 2026 (title "Legal Help App — Ontario Civil
+   Litigation Guide", heading "You don't need to know the law. You
+   need to know what to do next.", disclaimer visible) and curl HTTP
+   200; re-fetched Dec 3, 2026 — homepage live with disclaimer,
+   deadline calculator and stage picker visible.
+2. **Defence-deadline calculator.** 20 days served in Ontario, 40 days
+   elsewhere in Canada/US, 60 days elsewhere; +10 days via Form 18B
+   Notice of Intent to Defend; Rule 3.01 counting (excludes day of
+   service, rolls forward off holidays). In `lib/deadlines.ts`,
+   visible on the live homepage Dec 3.
+3. **9-stage picker.** Nine stages (before anything is filed through
+   appeal, including insolvency as introductory general information
+   only) shape the process road, checklists, deadlines and "what to do
+   now" list (`lib/stages.ts`; live homepage shows "Step 2 of 9").
+4. **My Case workspace + structured case organizer (Dec 2).** The
+   assessment's most valuable addition, built by upgrading the existing
+   My Case workspace rather than a second organizer (user chose
+   "Build the case organizer first", Dec 2, 08:41; commit `a0c0083`,
+   confirmed live Dec 2). Five fields per event — what happened, when,
+   who was involved, supporting documents, response/action followed —
+   date-ordered timeline, two-way document linking, evidence checklist
+   (have / still missing) with a missing badge, deadlines computed
+   from any event date with source references, and the brief export
+   including all of it. Old stored entries still load (new fields
+   optional).
+5. **Court Forms guided picker (Dec 2, commit `8617bf8`).** Guided
+   picker by situation (8 situations, 20 verified forms), stage
+   filter, global search, per-form detail with deadline, fee where
+   verified, where to get it, what to have ready, and source. Forms
+   the research did not verify are listed as not covered, not omitted.
+   Linked from the stage picker, the Process tab, and My Case events.
+6. **Hearing Prep checklist (Dec 2, commit `8617bf8`).** How the day
+   runs (Superior trial, pre-trial, Small Claims settlement conference
+   and trial, mediation), what to bring as a per-case checklist saved
+   in localStorage, practice notes, lawyer questions, mistakes to
+   avoid. The brief export gains a hearing-preparation section.
+7. **What's Changed page (Dec 2, commit `8617bf8`).** Versioned local
+   list of legislation and court-rule changes, newest first, status
+   badges, sources — with the honest note that it is updated by hand,
+   not a live feed.
+8. **Key figures, as researched 28 Nov 2026.** Small Claims limit
+   $50,000 since 1 Oct 2025 (O. Reg. 42/25); Limitations Act, 2002 —
+   2 years from discovery, 15-year ultimate period; Simplified
+   Procedure up to $200,000; filing fees claim $243 / defence $194 /
+   trial record $859.
+9. **Free-help directory.** Full Ontario directory with verbatim links
+   and phone numbers: Pro Bono Ontario hotline 1-855-255-7256, Law
+   Society Referral via findlegalhelp.ca, Steps to Justice, JusticeNet,
+   Legal Aid Ontario with its civil-coverage limits, clinics, CanLII,
+   211.
+10. **Lawyer review pack (Nov 28).** 132 individually numbered claims,
+    each with source URL and verification status, grouped by app
+    section, at `~/workspace/your_files/legal-help-app-lawyer-review-pack/legal-help-app-lawyer-review-pack.md`.
+    Includes a cover note (general information only, not legal advice,
+    no solicitor–client relationship, NOT yet reviewed by a lawyer),
+    the seven known gaps up front, and a sign-off block. Actual lawyer
+    review still pending — his move.
+11. **Genie Talk-only voice helper (Nov 29, commit `c04e05a`).**
+    Talk-only panel: no text input, no chips, no Type mode. Gemini
+    Live first with browser-voice fallback; plain notice when no voice
+    path works. Rule-based answers from the app's own content, always
+    with the disclaimer. English only.
+
+## Known gaps (do not hide, do not silently "fix" by inventing)
+
+- CanLII case citations rest on secondary summaries (direct CanLII
+  fetches returned HTTP 403 on 28 Nov 2026) — re-verify each citation
+  on CanLII before relying on a case page.
+- LAO thresholds are 2020 figures.
+- Defamation 6-week notice unverified.
+- Two extra unverified items are flagged as claims 4.5 and 6.5 in the
+  review pack (Mar 2025 LAO duty-counsel threshold $45,440; proposed
+  3-year limitation period).
+- No automatic daily fact-check exists in code (see standing rule 6).
+- Human lawyer review still pending.
+
+## Process rule (user, Dec 3)
+
+New fixes must never compromise the basics. Regression test cases run
+after EACH fix or any update to hold the good aspects above. The suite
+is the gate: **no fix or update ships unless the regression suite is
+green.**
+
+Run it with: `npm run regression` (build + smoke check), or
+`npm run smoke` for the live/content checks alone. The checklist in
+`tests/regression-checklist.md` covers every item above, including the
+phone-test items that cannot be automated.
