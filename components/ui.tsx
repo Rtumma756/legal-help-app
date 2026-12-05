@@ -201,7 +201,9 @@ export function StepCarousel({
       onKeyDown={onKeyDown}
       data-testid="step-carousel"
     >
-      <div className="step-carousel-body">{children}</div>
+      {/* key={index}: the body remounts per step, so the fade-in in
+          globals.css replays on every step change (and only then). */}
+      <div className="step-carousel-body" key={index}>{children}</div>
       <div className="step-carousel-controls d-flex flex-wrap align-items-center gap-2 mt-3">
         <button type="button" className="btn btn-outline-primary btn-sm" onClick={prev} disabled={index === 0} aria-label="Previous step">
           ← Previous
@@ -209,7 +211,7 @@ export function StepCarousel({
         <span className="small muted mx-auto" aria-live="polite">
           Step {index + 1} of {count}
         </span>
-        <div className="step-carousel-dots d-flex gap-1 flex-wrap" role="tablist" aria-label={`${label} — go to step`}>
+        <div className={`step-carousel-dots d-flex gap-1 flex-wrap${count > 8 ? " many" : ""}`} role="tablist" aria-label={`${label} — go to step`}>
           {Array.from({ length: count }, (_, i) => (
             <button
               key={i}

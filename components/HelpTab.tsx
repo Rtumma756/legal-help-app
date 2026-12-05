@@ -28,7 +28,7 @@ export default function HelpTab() {
       </div>
 
       <div>
-        <SearchInput value={query} onChange={setQuery} placeholder="Search help — e.g. free, hotline, clinic, JusticeNet…" label="Search free help" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Search help — e.g. clinic" label="Search free help" />
       </div>
 
       {filtered.length === 0 && <p className="muted">Nothing matches that search.</p>}

@@ -282,6 +282,17 @@ a {
   font-size: 0.92rem;
 }
 
+/* Long carousels (10+ steps) wrap their dots into two or three ragged rows
+   at 390px. The "Step x of n" label and the progress bar already say where
+   you are, so the dots hide on phones for long carousels only. */
+@media (max-width: 575.98px) {
+  .step-carousel-dots.many {
+    /* !important: Bootstrap's .d-flex utility (also !important) wins
+       over a plain display rule. */
+    display: none !important;
+  }
+}
+
 /* Print: show the brief cleanly */
 @media print {
   .lha-sidebar,
@@ -304,6 +315,110 @@ a {
 /* Small helpers */
 .muted {
   color: var(--lha-muted);
+}
+
+/* Hourly rate range chart (Costs tab) — HTML bars, one accent colour.
+   Every bar carries its value in the label above it; the axis below is
+   labelled in $/hr and its ticks are computed from the same max as the
+   bars, so chart and table always agree. */
+.lha-rate-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.lha-rate-label {
+  font-size: 0.92rem;
+  line-height: 1.35;
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+.lha-rate-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--lha-surface-2);
+}
+.lha-rate-grid {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--lha-border);
+}
+.lha-rate-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--lha-primary);
+}
+.lha-rate-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--lha-muted);
+  padding-top: 0.1rem;
+}
+
+/* Stacked tables at phone width (benchmark: every table must fit 390px —
+   a horizontally scrolling table with a clipped column fails the bar).
+   Applied via .table-stack-sm: below 576px the header hides and each row
+   becomes a labelled card, every cell showing its column name. Desktop
+   keeps the normal table. */
+@media (max-width: 575.98px) {
+  .table-stack-sm thead {
+    display: none;
+  }
+  .table-stack-sm,
+  .table-stack-sm tbody,
+  .table-stack-sm tr,
+  .table-stack-sm td {
+    display: block;
+    width: 100%;
+  }
+  .table-stack-sm tbody tr {
+    border: 1px solid var(--lha-border);
+    border-radius: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 0.6rem;
+    background: var(--lha-surface);
+  }
+  .table-stack-sm td {
+    border: none;
+    padding: 0.15rem 0;
+    overflow-wrap: anywhere;
+  }
+  .table-stack-sm td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--lha-muted);
+  }
+  .table-stack-sm td[data-label=""]::before {
+    display: none;
+  }
+}
+
+/* Smooth transitions: tab switches and carousel steps fade in instead of
+   snapping. The wrapper is keyed by tab / step, so the animation replays
+   on each change and never on unrelated re-renders. */
+@keyframes lha-fade-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-fade {
+  animation: lha-fade-in 0.18s ease-out;
+}
+.step-carousel-body {
+  animation: lha-fade-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-fade,
+  .step-carousel-body {
+    animation: none;
+  }
 }
 
 .kbd-chip {

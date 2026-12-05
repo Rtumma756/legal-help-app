@@ -4,7 +4,7 @@ This file is the permanent record of what is good about the Legal Help App
 (Ontario civil litigation helper) and must never be lost to a new fix.
 Every item is covered by the regression suite in `tests/`, and no fix or
 update ships unless the suite is green.
-Last updated: Dec 3, 2026. Live: https://legal-help-app.vercel.app
+Last updated: Dec 5, 2026. Live: https://legal-help-app.vercel.app
 
 ## Standing rules (never drop)
 
@@ -46,6 +46,33 @@ Last updated: Dec 3, 2026. Live: https://legal-help-app.vercel.app
 7. **Keep it simple and phone-sized.** Short screens, one thing at a
    time, visuals over paragraphs, mobile-fit (Nov 29 UI clean-up).
    No paywall, no account, no sign-in.
+8. **Dashboard quality benchmark (user, Dec 5, 2026).** The ChatGPT
+   "Matter financial intelligence" dashboard
+   (`~/workspace/docketca/DOCKETCA-MATTER-PAGE-REVIEW.md`,
+   `~/workspace/docketca/DOCKETCA-FINANCIAL-INTELLIGENCE.md`) is the
+   quality bar for every screen, dashboard, report and transition in
+   this app: clean typography and hierarchy, generous spacing,
+   restrained colour (one accent + muted neutrals, colour never the
+   only signal), a visible value on every bar/segment, axes with
+   units, every label fully legible at 390px (no truncated labels, no
+   dropped chart labels, no clipped pills, no overflow), every figure
+   computed live from the underlying data (never hard-coded showcase
+   numbers), smooth transitions between screens and states. A chart
+   that drops labels or a table that clips a column fails the bar,
+   wherever it appears. Audit findings Dec 5, 2026 (fixed, commit
+   pending): the Costs hourly-rate chart was an SVG in a 340-unit
+   viewBox stretched to full width — labels rendered ~3x too large on
+   desktop — rebuilt as HTML/CSS range bars computed from the same
+   parsed ranges as the table; the Costs hourly + court-fee tables and
+   the My Case Documents table clipped a column at 390px (horizontal
+   scroll) — all three now stack into labelled cards at ≤575px
+   (`.table-stack-sm`); long carousels (10+/19 dots) wrapped into
+   ragged rows at 390px — dots now hide on phones when count > 8
+   ("Step x of n" + progress bar remain); search/form placeholders
+   that truncated at 390px shortened; tab switches and carousel steps
+   fade in; favicon added (was a 404 on every load). Verified by
+   code review + headless-Chromium renders at 390px and 1280px of all
+   10 tabs and all 7 My Case sub-tabs with a seeded case.
 
 ## Proven good (with evidence)
 
@@ -112,6 +139,15 @@ Last updated: Dec 3, 2026. Live: https://legal-help-app.vercel.app
     Live first with browser-voice fallback; plain notice when no voice
     path works. Rule-based answers from the app's own content, always
     with the disclaimer. English only.
+12. **Computed figures reconcile (Dec 5 audit, seeded case).** My
+    Case Costs stat cards are computed from the case's own cost
+    entries and reconcile exactly ($77.00 court fees + $0.00 lawyer
+    fees + $42.50 disbursements = $119.50 total recorded); deadline
+    countdown pills ("in 5 days") are computed from the stored dates;
+    evidence counts ("2 have · 0 still missing") and the key-documents
+    count ("3 / 10 key documents starred") are computed from the
+    case data. The Costs hourly chart is computed from the same
+    parsed ranges as its table. No showcase numbers anywhere.
 
 ## Known gaps (do not hide, do not silently "fix" by inventing)
 

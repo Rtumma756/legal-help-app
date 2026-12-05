@@ -80,6 +80,32 @@ check("Genie is Talk-only (no text input path in Genie panel)",
 check("brief export carries the not-legal-advice line",
   has("components/MyCase.tsx", /not legal advice/i));
 
+// ---------- 4. UI/UX quality benchmark (DocketCA "Matter financial
+// intelligence", Dec 5, 2026) — see QUALITY-BAR.md standing rule 8.
+// These are repo-content invariants; rendered checks run in the audit
+// harness (390px + desktop screenshots, overflow scan) before shipping.
+console.log("\n[4] UI/UX quality benchmark (repo content)");
+check("hourly rate chart is HTML bars, not a stretched SVG (labels stay CSS-sized)",
+  has("components/CostsTab.tsx", /lha-rate-chart/) && !has("components/CostsTab.tsx", /<svg/));
+check("hourly chart bars and axis are computed from the same parsed ranges",
+  has("components/CostsTab.tsx", /parseRange\(h\.range\)/) && has("components/CostsTab.tsx", /Math\.max\(\.\.\.rows\.map/));
+check("Costs tables stack at phone width (no clipped column at 390px)",
+  has("components/CostsTab.tsx", /table-stack-sm/) && has("app/globals.css", /\.table-stack-sm/));
+check("My Case Documents table stacks at phone width",
+  has("components/MyCase.tsx", /table-stack-sm/));
+check("stacked-table cells carry their column label (data-label)",
+  (read("components/MyCase.tsx").match(/data-label="/g) || []).length >= 5);
+check("long carousels hide their dots on phones (no wrapped dot rows)",
+  has("components/ui.tsx", /count > 8 \? " many"/) && has("app/globals.css", /\.step-carousel-dots\.many/));
+check("tab switches and carousel steps fade in (smooth transitions)",
+  has("app/page.tsx", /tab-fade/) && has("app/globals.css", /lha-fade-in/));
+check("favicon exists and is wired in metadata (no 404 on load)",
+  existsSync(path.join(ROOT, "public/favicon.svg")) && has("app/layout.tsx", /favicon\.svg/));
+check("search and form placeholders are short enough to fit a 390px field",
+  !has("components/ProcessTab.tsx", /e\.g\. 18A, defence/) &&
+  !has("components/HelpTab.tsx", /e\.g\. free, hotline, clinic/) &&
+  !has("components/MyCase.tsx", /site supervisor/));
+
 // ---------- Summary ----------
 console.log(`\n${passes} passed, ${failures} failed.`);
 if (failures) {

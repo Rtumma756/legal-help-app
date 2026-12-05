@@ -95,7 +95,7 @@ export default function ProcessTab({ appStage, setAppStage, onGoToForms }: { app
           </button>
         </p>
         <div className="mb-3">
-          <SearchInput value={formQuery} onChange={setFormQuery} placeholder="Search forms — e.g. 18A, defence, affidavit…" label="Search forms" />
+          <SearchInput value={formQuery} onChange={setFormQuery} placeholder="Search forms — e.g. 18A" label="Search forms" />
         </div>
         <div className="table-responsive">
           <table className="table table-hover">

@@ -113,18 +113,22 @@ export default function Home() {
               </button>
             </div>
 
-            {tab === "start" && (
-              <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} onGoToForms={goToForms} />
-            )}
-            {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} onGoToForms={goToForms} />}
-            {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} onGoToForms={goToForms} />}
-            {tab === "cases" && <CasesTab />}
-            {tab === "costs" && <CostsTab />}
-            {tab === "help" && <HelpTab />}
-            {tab === "sources" && <SourcesTab />}
-            {tab === "forms" && <FormsTab stage={appStage} filterSeed={formsStage} />}
-            {tab === "hearing" && <HearingPrep matters={matters} updateMatters={updateMatters} toast={toast} />}
-            {tab === "changes" && <ChangesTab />}
+            {/* key={tab}: the fade-in in globals.css replays on each tab
+                switch, so screen changes feel like a transition, not a snap. */}
+            <div key={tab} className="tab-fade">
+              {tab === "start" && (
+                <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} onGoToForms={goToForms} />
+              )}
+              {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} onGoToForms={goToForms} />}
+              {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} onGoToForms={goToForms} />}
+              {tab === "cases" && <CasesTab />}
+              {tab === "costs" && <CostsTab />}
+              {tab === "help" && <HelpTab />}
+              {tab === "sources" && <SourcesTab />}
+              {tab === "forms" && <FormsTab stage={appStage} filterSeed={formsStage} />}
+              {tab === "hearing" && <HearingPrep matters={matters} updateMatters={updateMatters} toast={toast} />}
+              {tab === "changes" && <ChangesTab />}
+            </div>
 
             <footer className="mt-4 pt-3 border-top small muted">
               <div className="mb-0">

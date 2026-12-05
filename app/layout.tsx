@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Legal Help App — Ontario Civil Litigation Guide",
   description:
     "Direction and organisation for people in Ontario facing civil litigation — not legal advice. Deadlines, documents, costs, free help, and a lawyer-ready brief. Facts researched 28 Nov 2026.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

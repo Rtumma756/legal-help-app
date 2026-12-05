@@ -558,11 +558,11 @@ function ChronoPanel({ matter, patch, toast, onGoToForms }: { matter: Matter; pa
           </div>
           <div className="col-12 col-md-5">
             <label className="form-label" htmlFor="co-who">Who was involved?</label>
-            <input id="co-who" className="form-control" value={who} onChange={(e) => setWho(e.target.value)} placeholder="e.g. Me, the contractor, the site supervisor" aria-label="Who was involved" />
+            <input id="co-who" className="form-control" value={who} onChange={(e) => setWho(e.target.value)} placeholder="e.g. Me, the contractor" aria-label="Who was involved" />
           </div>
           <div className="col-12 col-md-6">
             <label className="form-label" htmlFor="co-detail">Detail (optional)</label>
-            <input id="co-detail" className="form-control" value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Short detail — amounts, what was said" aria-label="Event detail" />
+            <input id="co-detail" className="form-control" value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Short detail — amounts, dates" aria-label="Event detail" />
           </div>
           <div className="col-12 col-md-6">
             <label className="form-label" htmlFor="co-response">What response or action followed?</label>
@@ -594,7 +594,7 @@ function ChronoPanel({ matter, patch, toast, onGoToForms }: { matter: Matter; pa
         <div className="mt-3">
           <span className="form-label d-block">Evidence checklist</span>
           <div className="input-group input-group-sm mb-2" style={{ maxWidth: 420 }}>
-            <input className="form-control" placeholder="Proof needed — e.g. Signed contract" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} aria-label="Evidence item" />
+            <input className="form-control" placeholder="Proof needed — e.g. Contract" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} aria-label="Evidence item" />
             <button type="button" className="btn btn-outline-primary" onClick={() => {
               if (!evidenceLabel.trim()) return;
               setEvidence((prev) => [...prev, { id: uid(), label: evidenceLabel.trim(), have: false }]);
@@ -732,12 +732,12 @@ function DocsPanel({ matter, patch, toast, query, setQuery, visible, keyCount }:
       </div>
       {visible.length === 0 && <p className="muted">No documents indexed yet.</p>}
       <div className="table-responsive">
-        <table className="table table-hover align-middle">
+        <table className="table table-hover align-middle table-stack-sm">
           <thead><tr><th>★</th><th>Document</th><th>Date</th><th>Category</th><th>Why it matters</th><th></th></tr></thead>
           <tbody>
             {visible.map((d) => (
               <tr key={d.id}>
-                <td>
+                <td data-label="Key">
                   <button
                     type="button"
                     className={`btn btn-sm ${d.key ? "btn-warning" : "btn-outline-secondary"}`}
@@ -748,7 +748,7 @@ function DocsPanel({ matter, patch, toast, query, setQuery, visible, keyCount }:
                     }}
                   >★</button>
                 </td>
-                <td>
+                <td data-label="Document">
                   <strong>{d.name}</strong>
                   {(() => {
                     const usedIn = matter.chronology.filter((e) => (e.docIds ?? []).includes(d.id));
@@ -757,10 +757,10 @@ function DocsPanel({ matter, patch, toast, query, setQuery, visible, keyCount }:
                     ) : null;
                   })()}
                 </td>
-                <td>{d.date}</td>
-                <td>{d.category}</td>
-                <td className="small muted">{d.why}</td>
-                <td><button type="button" className="btn btn-sm btn-outline-danger" onClick={() => patch((m) => ({ ...m, documents: m.documents.filter((x) => x.id !== d.id) }))}>Remove</button></td>
+                <td data-label="Date">{d.date}</td>
+                <td data-label="Category">{d.category}</td>
+                <td data-label="Why it matters" className="small muted">{d.why}</td>
+                <td data-label=""><button type="button" className="btn btn-sm btn-outline-danger" onClick={() => patch((m) => ({ ...m, documents: m.documents.filter((x) => x.id !== d.id) }))}>Remove</button></td>
               </tr>
             ))}
           </tbody>
@@ -852,7 +852,7 @@ function CostsPanel({ matter, patch, toast, total }: {
             ))}
           </select>
         </div>
-        <div className="col-md-4"><input className="form-control" placeholder="Description — e.g. Lawyer's invoice, March" value={description} onChange={(e) => setDescription(e.target.value)} aria-label="Cost description" /></div>
+        <div className="col-md-4"><input className="form-control" placeholder="Description — e.g. Lawyer's invoice" value={description} onChange={(e) => setDescription(e.target.value)} aria-label="Cost description" /></div>
         <div className="col-md-2"><input className="form-control" placeholder="Amount ($)" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Cost amount" /></div>
         <div className="col-md-2">
           <select className="form-select" value={kind} onChange={(e) => setKind(e.target.value as "fee" | "disbursement" | "court-fee")} aria-label="Cost kind">

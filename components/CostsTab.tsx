@@ -14,47 +14,45 @@ function parseRange(range: string): [number, number] | null {
   return [Number(m[1].replace(/,/g, "")), Number(m[2].replace(/,/g, ""))];
 }
 
-/** Horizontal range bars for the hourly rates that carry a $min–$max range. */
+/** Horizontal range bars for the hourly rates that carry a $min–$max range.
+ * HTML/CSS, not SVG: an SVG drawn in a 340-unit viewBox and stretched to
+ * full card width rendered its labels ~3x too large on desktop and the bars
+ * out of step with their labels. HTML keeps text at normal CSS sizes at
+ * every width; every position and axis tick is computed from the same
+ * parsed ranges, so the chart and the table below always agree. */
 function HourlyChart() {
   const rows = COSTS.hourly
     .map((h) => ({ label: h.label, range: h.range, range2: parseRange(h.range) }))
     .filter((h) => h.range2 !== null) as Array<{ label: string; range: string; range2: [number, number] }>;
   if (rows.length === 0) return null;
   const max = Math.max(...rows.map((r) => r.range2[1]));
-  const W = 340;
-  const labelW = 0; // labels sit above each bar, so the full width is the scale
-  const rowH = 34;
-  const H = rows.length * rowH + 22;
+  const mid = max / 2;
   return (
     <figure className="mb-3">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-100"
-        role="img"
-        aria-label={`Hourly rate ranges chart: ${rows.map((r) => `${r.label} ${r.range}`).join("; ")}`}
-      >
-        {[0, max / 2, max].map((v) => (
-          <g key={v}>
-            <line x1={(v / max) * W} y1="0" x2={(v / max) * W} y2={rows.length * rowH} stroke="var(--lha-border)" strokeWidth="1" />
-            <text x={(v / max) * W} y={H - 4} fontSize="10" fill="var(--lha-muted)" textAnchor={v === 0 ? "start" : v === max ? "end" : "middle"}>
-              ${Math.round(v)}
-            </text>
-          </g>
-        ))}
-        {rows.map((r, i) => {
-          const y = i * rowH;
-          const x = (r.range2[0] / max) * W;
-          const w = Math.max(((r.range2[1] - r.range2[0]) / max) * W, 4);
+      <div className="lha-rate-chart" role="img" aria-label={`Hourly rate ranges chart: ${rows.map((r) => `${r.label} ${r.range}`).join("; ")}`}>
+        {rows.map((r) => {
+          const left = (r.range2[0] / max) * 100;
+          const width = Math.max(((r.range2[1] - r.range2[0]) / max) * 100, 2);
           return (
-            <g key={r.label}>
-              <text x="0" y={y + 10} fontSize="11" fontWeight="600" fill="var(--lha-text)">
-                {r.label} — {r.range}
-              </text>
-              <rect x={x} y={y + 14} width={w} height="12" rx="6" fill="var(--lha-primary)" />
-            </g>
+            <div key={r.label} className="lha-rate-row">
+              <div className="lha-rate-label">
+                <span>{r.label}</span> — <strong>{r.range}</strong>
+              </div>
+              <div className="lha-rate-track">
+                <span className="lha-rate-grid" style={{ left: "0%" }} aria-hidden="true" />
+                <span className="lha-rate-grid" style={{ left: "50%" }} aria-hidden="true" />
+                <span className="lha-rate-grid" style={{ left: "100%" }} aria-hidden="true" />
+                <span className="lha-rate-bar" style={{ left: `${left}%`, width: `${width}%` }} aria-hidden="true" />
+              </div>
+            </div>
           );
         })}
-      </svg>
+        <div className="lha-rate-axis" aria-hidden="true">
+          <span>$0</span>
+          <span>${Math.round(mid)}</span>
+          <span>${max}</span>
+        </div>
+      </div>
       <figcaption className="small muted">Hourly ranges from the table below. The HST row is a percentage, not an hourly range, so it is not charted.</figcaption>
     </figure>
   );
@@ -95,11 +93,11 @@ export default function CostsTab() {
             <div>
               <HourlyChart />
               <div className="table-responsive">
-                <table className="table table-hover">
+                <table className="table table-hover table-stack-sm">
                   <thead><tr><th>Who</th><th>Range</th><th>Notes</th></tr></thead>
                   <tbody>
                     {COSTS.hourly.map((h) => (
-                      <tr key={h.label}><td><strong>{h.label}</strong></td><td>{h.range}</td><td>{h.note}</td></tr>
+                      <tr key={h.label}><td data-label="Who"><strong>{h.label}</strong></td><td data-label="Range">{h.range}</td><td data-label="Notes">{h.note}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -126,11 +124,11 @@ export default function CostsTab() {
                 amounts on Ontario.ca. You can request a fee waiver if you cannot afford court fees.
               </p>
               <div className="table-responsive">
-                <table className="table table-hover">
+                <table className="table table-hover table-stack-sm">
                   <thead><tr><th>Item</th><th>Fee</th><th>Notes</th></tr></thead>
                   <tbody>
                     {COSTS.courtFees.map((f) => (
-                      <tr key={f.item}><td><strong>{f.item}</strong></td><td>{f.fee}</td><td>{f.note}</td></tr>
+                      <tr key={f.item}><td data-label="Item"><strong>{f.item}</strong></td><td data-label="Fee">{f.fee}</td><td data-label="Notes">{f.note}</td></tr>
                     ))}
                   </tbody>
                 </table>

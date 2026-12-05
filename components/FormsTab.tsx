@@ -92,7 +92,7 @@ export default function FormsTab({
           </select>
         </div>
         <div className="mb-3">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search forms — e.g. 18A, defence, affidavit…" label="Search forms" />
+          <SearchInput value={query} onChange={setQuery} placeholder="Search forms — e.g. 18A" label="Search forms" />
         </div>
         {shown.length === 0 && (
           <p className="muted mb-0">
