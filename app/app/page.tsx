@@ -5,7 +5,7 @@
 // apart from the import paths.)
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppStage, useMatters, useTheme, type Theme } from "../../lib/store";
 import { daysBetween, todayISO } from "../../lib/deadlines";
 import type { Matter, StageId } from "../../lib/types";
@@ -39,6 +39,32 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 
 const THEME_LABEL: Record<Theme, string> = { auto: "Auto", light: "Light", dark: "Dark" };
 
+// Hash deep links (Dec 22, 2026 fix round): each section is bookmarkable
+// as /app#<tab-id> (e.g. /app#costs). Friendly label aliases are also
+// accepted on load; the canonical hash written back is the tab id.
+// An unknown/empty hash falls back safely to "start".
+const TAB_ALIASES: Record<string, Tab> = {
+  "start-here": "start",
+  "my-case": "case",
+  "case-types": "cases",
+  "free-help": "help",
+  "court-forms": "forms",
+  "hearing-prep": "hearing",
+  "whats-changed": "changes",
+  "what's-changed": "changes",
+};
+
+function tabFromHash(hash: string): Tab | null {
+  let raw = hash.replace(/^#/, "").trim().toLowerCase();
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  if (TABS.some((t) => t.id === raw)) return raw as Tab;
+  return TAB_ALIASES[raw] ?? null;
+}
+
 export default function Home() {
   const [tab, setTab] = useState<Tab>("start");
   const [matters, updateMatters] = useMatters();
@@ -48,10 +74,52 @@ export default function Home() {
   // Jumping to the Forms tab from a stage or a case event re-filters it to
   // that stage (FormsTab watches this seed). Null = no jump requested.
   const [formsStage, setFormsStage] = useState<StageId | null>(null);
+  const tabRef = useRef<Tab>(tab);
+  tabRef.current = tab;
+
+  // Section change from a click/jump: update state + push a history entry
+  // so Back/Forward move between sections instead of leaving the app.
+  // pushState does not fire hashchange, so this cannot loop.
+  function selectTab(next: Tab) {
+    if (next !== tabRef.current) {
+      setTab(next);
+      window.scrollTo({ top: 0 });
+    }
+    if (window.location.hash !== `#${next}`) {
+      window.history.pushState(null, "", `#${next}`);
+    }
+  }
+
+  // Initial load honours the hash (deep link/bookmark); Back/Forward
+  // (popstate + hashchange) restores the previous/next section.
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    const initial = tabFromHash(window.location.hash) ?? "start";
+    setTab(initial);
+    if (window.location.hash !== `#${initial}`) {
+      // Canonicalise empty/invalid/alias hash without a history entry.
+      window.history.replaceState(null, "", `#${initial}`);
+    }
+    function onHashChange() {
+      const next = tabFromHash(window.location.hash) ?? "start";
+      if (next !== tabRef.current) {
+        setTab(next);
+        window.scrollTo({ top: 0 });
+      }
+    }
+    window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onHashChange);
+    };
+  }, []);
 
   function goToForms(stage: StageId) {
     setFormsStage(stage);
-    setTab("forms");
+    selectTab("forms");
   }
 
   const openDeadlines = matters.flatMap((m) => m.deadlines.filter((d) => !d.done));
@@ -59,7 +127,7 @@ export default function Home() {
 
   function handleCreateMatter(m: Matter) {
     updateMatters((prev) => [m, ...prev]);
-    setTab("case");
+    selectTab("case");
   }
 
   function cycleTheme() {
@@ -84,7 +152,7 @@ export default function Home() {
                   key={t.id}
                   type="button"
                   className={`nav-link text-start ${tab === t.id ? "active" : ""}`}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => selectTab(t.id)}
                   aria-current={tab === t.id ? "page" : undefined}
                 >
                   <span aria-hidden="true">{t.icon}</span> {t.label}

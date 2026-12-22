@@ -852,3 +852,16 @@ button.stage-roadmap-dot::after {
   margin-top: 0;
   flex: none;
 }
+
+/* ---------------- Dec 22, 2026 fix round: anchor offset ----------------
+   Sticky landing nav (~60px tall) must not cover section headings when
+   jumping via #how / #features / #free anchors (or #calc-section via
+   scrollIntoView in /app). scroll-padding on the scroller plus
+   scroll-margin on targets covers anchor clicks, deep-link loads and
+   scrollIntoView alike. */
+html {
+  scroll-padding-top: 76px;
+}
+section[id] {
+  scroll-margin-top: 76px;
+}

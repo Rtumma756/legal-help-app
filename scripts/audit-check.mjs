@@ -82,8 +82,32 @@ console.log("\n[4] Touch targets + overflow guard (repo)");
 check("44px min-height touch targets", has("app/globals.css", /min-height:\s*44px/));
 check("overflow-x guard", has("app/globals.css", /overflow-x:\s*clip/));
 
+console.log("\n[5] Fix round: anchor offset + hash deep links (repo)");
+check("scroll-padding-top clears sticky nav", has("app/globals.css", /scroll-padding-top:\s*76px/));
+check("scroll-margin-top on anchored sections",
+  has("app/globals.css", /section\[id\]\s*\{\s*scroll-margin-top:\s*76px/));
+for (const label of ["My Case", "The Process", "Case Types", "Costs", "Free Help",
+  "Sources", "Court Forms", "Hearing Prep", "What's Changed"]) {
+  check(`section kept: ${label}`, read("app/app/page.tsx").includes(`label: "${label}"`));
+}
+for (const id of ["start", "case", "process", "cases", "costs", "help",
+  "sources", "forms", "hearing", "changes"]) {
+  check(`hash deep link id: #${id}`, read("app/app/page.tsx").includes(`id: "${id}"`));
+}
+check("initial load honours hash, invalid falls back to start",
+  has("app/app/page.tsx", /tabFromHash\(window\.location\.hash\) \?\? "start"/));
+check("section click pushes hash history entry",
+  has("app/app/page.tsx", /history\.pushState\(null, "", `#\$\{next\}`\)/) &&
+  has("app/app/page.tsx", /onClick=\{\(\) => selectTab\(t\.id\)\}/));
+check("Back/Forward restores section (hashchange + popstate)",
+  has("app/app/page.tsx", /addEventListener\("hashchange"/) &&
+  has("app/app/page.tsx", /addEventListener\("popstate"/));
+check("unknown hash safely returns null (no crash)",
+  has("app/app/page.tsx", /TAB_ALIASES\[raw\] \?\? null/) &&
+  has("app/app/page.tsx", /catch \{\s*return null;/));
+
 if (BASE) {
-  console.log(`\n[5] Live probes against ${BASE}`);
+  console.log(`\n[6] Live probes against ${BASE}`);
   try {
     const res = await fetch(`${BASE}/`, { redirect: "follow" });
     const html = await res.text();
@@ -98,6 +122,15 @@ if (BASE) {
     check("live no X-Powered-By", !res.headers.get("x-powered-by"));
     check("live Beta in title/UI", /\(Beta\)/.test(html) && />Beta</.test(html));
     check("live disclaimer present", /Not legal advice/i.test(html));
+    const cssHrefs = [...html.matchAll(/href="([^"]+\.css[^"]*)"/g)].map((m) => m[1]);
+    if (cssHrefs.length) {
+      let css = "";
+      for (const href of cssHrefs) css += await (await fetch(new URL(href, BASE))).text();
+      check("live CSS scroll-padding-top (anchor offset)", /scroll-padding-top:\s*76px/.test(css));
+      check("live CSS scroll-margin-top (anchor offset)", /scroll-margin-top:\s*76px/.test(css));
+    } else {
+      check("live CSS asset linked", false, "no .css href in / HTML");
+    }
   } catch (err) {
     check("GET / reachable", false, String(err));
   }
@@ -137,7 +170,7 @@ if (BASE) {
     check("oversized POST /api/genie-tts", false, String(err));
   }
 } else {
-  console.log("\n[5] Live probes skipped (no AUDIT_BASE_URL / argument)");
+  console.log("\n[6] Live probes skipped (no AUDIT_BASE_URL / argument)");
 }
 
 console.log(`\n${passes} passed, ${failures} failed.`);
