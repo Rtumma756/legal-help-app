@@ -22,19 +22,31 @@ const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 const has = (p, re) => re.test(read(p));
 
 // ---------- 1. Live site ----------
+// Root (/) is the landing page (Dec 6, 2026); the app itself is at /app.
 console.log("\n[1] Live site");
 try {
   const res = await fetch(LIVE, { redirect: "follow" });
-  check("homepage returns HTTP 200", res.status === 200, `got ${res.status}`);
+  check("landing page returns HTTP 200", res.status === 200, `got ${res.status}`);
   const html = await res.text();
-  check("homepage carries 'Not legal advice' disclaimer", /Not legal advice/i.test(html));
-  check("homepage shows defence-deadline content", /20 days/i.test(html));
-  check("homepage shows the stage picker", /What stage are you in/i.test(html));
-  check("homepage mentions Small Claims Court", /Small Claims Court/i.test(html));
-  // Note: the $50,000 limit lives on the Process tab (client-side), not in
-  // the server-rendered homepage HTML — it is covered by the repo check in [3].
+  check("landing page carries 'Not legal advice' disclaimer", /Not legal advice/i.test(html));
+  check("landing page states what the app does", /need to know what to do next/i.test(html));
+  check("landing page has an 'Open the app' call to action into /app", /Open the app/i.test(html) && /href="\/app"/.test(html));
+  check("landing page shows how it works in 3 steps", /How it works/i.test(html) && /Find your deadline/i.test(html));
+  check("landing page states the app is free", /Free — no account, no sign-in/i.test(html));
 } catch (err) {
-  check("homepage reachable", false, String(err));
+  check("landing page reachable", false, String(err));
+}
+try {
+  const res = await fetch(`${LIVE}/app`, { redirect: "follow" });
+  check("app at /app returns HTTP 200", res.status === 200, `got ${res.status}`);
+  const html = await res.text();
+  check("app shows defence-deadline content", /20 days/i.test(html));
+  check("app shows the stage picker", /What stage are you in/i.test(html));
+  check("app mentions Small Claims Court", /Small Claims Court/i.test(html));
+  // Note: the $50,000 limit lives on the Process tab (client-side), not in
+  // the server-rendered app HTML — it is covered by the repo check in [3].
+} catch (err) {
+  check("app at /app reachable", false, String(err));
 }
 
 // ---------- 2. Standing rules in code ----------
@@ -42,7 +54,7 @@ console.log("\n[2] Standing rules (repo content)");
 check("disclaimer component exists with no-solicitor-client text",
   has("components/ui.tsx", /does not create a solicitor–client relationship/));
 check("homepage states direction/organisation only, never legal advice",
-  has("app/page.tsx", /never legal advice/i));
+  has("app/page.tsx", /never legal advice/i) && has("app/app/page.tsx", /never legal advice/i));
 check("Genie refuses own-case advice and points to Pro Bono Ontario",
   has("lib/genie.ts", /I can't advise you about your own case/) &&
   has("lib/genie.ts", /1-855-255-7256/));
@@ -98,13 +110,34 @@ check("stacked-table cells carry their column label (data-label)",
 check("long carousels hide their dots on phones (no wrapped dot rows)",
   has("components/ui.tsx", /count > 8 \? " many"/) && has("app/globals.css", /\.step-carousel-dots\.many/));
 check("tab switches and carousel steps fade in (smooth transitions)",
-  has("app/page.tsx", /tab-fade/) && has("app/globals.css", /lha-fade-in/));
+  has("app/app/page.tsx", /tab-fade/) && has("app/globals.css", /lha-fade-in/));
 check("favicon exists and is wired in metadata (no 404 on load)",
   existsSync(path.join(ROOT, "public/favicon.svg")) && has("app/layout.tsx", /favicon\.svg/));
 check("search and form placeholders are short enough to fit a 390px field",
   !has("components/ProcessTab.tsx", /e\.g\. 18A, defence/) &&
   !has("components/HelpTab.tsx", /e\.g\. free, hotline, clinic/) &&
   !has("components/MyCase.tsx", /site supervisor/));
+
+// ---------- 5. Landing page (front door, /) — Dec 6, 2026 ----------
+// The app itself moved to /app unchanged; the root is the hero. These are
+// repo-content invariants; rendered checks run in the audit harness
+// (390px + desktop screenshots, overflow scan) before shipping.
+console.log("\n[5] Landing page (repo content)");
+check("landing page exists at the root route", existsSync(path.join(ROOT, "app/page.tsx")));
+check("app shell exists at /app", existsSync(path.join(ROOT, "app/app/page.tsx")));
+check("landing CTA links into the app (/app)",
+  has("app/page.tsx", /href="\/app"/) && has("app/page.tsx", /Open the app/));
+check("landing page states the free note (no paywall, no account)",
+  has("app/page.tsx", /Free — no account, no sign-in/i) && has("app/page.tsx", /No sign-in, no billing, no trial/i));
+check("landing page shows how it works in 3 steps",
+  has("app/page.tsx", /How it works/) && has("app/page.tsx", /Find your deadline/) &&
+  has("app/page.tsx", /Organise your case/) && has("app/page.tsx", /Get ready/));
+check("landing page never promises legal advice or a lawyer's review",
+  has("app/page.tsx", /Not legal advice/i) && has("app/page.tsx", /no lawyer has reviewed it/i) &&
+  !has("app/page.tsx", /lawyer-reviewed/i) && !has("app/page.tsx", /we will advise/i));
+check("landing entrance animates and honours reduced motion",
+  has("app/globals.css", /landing-entrance/) && has("app/globals.css", /lha-landing-in/) &&
+  has("app/globals.css", /prefers-reduced-motion: reduce/));
 
 // ---------- Summary ----------
 console.log(`\n${passes} passed, ${failures} failed.`);

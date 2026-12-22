@@ -12,7 +12,7 @@ Run after EVERY fix or update, before shipping. The gate is:
 
 ## Automated (covered by `npm run smoke`)
 
-- [ ] Homepage returns 200, shows "Not legal advice" disclaimer, defence-deadline content, stage picker, $50,000 limit.
+- [ ] Landing page (/) returns 200, shows "Not legal advice" disclaimer, the one-line "what it does", "Open the app" CTA into /app, 3-step how-it-works, free note; app at /app returns 200 and shows "Not legal advice" disclaimer, defence-deadline content, stage picker, $50,000 limit.
 - [ ] Disclaimer component still states no solicitor–client relationship.
 - [ ] Genie still refuses own-case advice and points to Pro Bono Ontario 1-855-255-7256.
 - [ ] Case data still localStorage-only; Genie transcripts memory-only.
@@ -26,6 +26,7 @@ Run after EVERY fix or update, before shipping. The gate is:
 
 ## Manual — [phone-test] (needs his phone, never claim verified otherwise)
 
+- [ ] [phone-test] Landing page (/) fits a ~390px phone screen, no horizontal overflow; hero headline, CTA and 3 steps all legible, nothing clipped; "Open the app" reaches the app.
 - [ ] [phone-test] Homepage and all tabs fit a ~390px phone screen, no horizontal overflow, short screens.
 - [ ] [phone-test] Costs tab: hourly-rate chart bars line up with their labels, axis $0 / $350 / $700 legible; hourly and court-fee tables show every column with no sideways scroll.
 - [ ] [phone-test] My Case → Documents: every column visible at 390px, no sideways scroll; "Why it matters" shows under its label.

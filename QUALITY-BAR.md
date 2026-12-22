@@ -81,7 +81,12 @@ Last updated: Dec 5, 2026. Live: https://legal-help-app.vercel.app
    Litigation Guide", heading "You don't need to know the law. You
    need to know what to do next.", disclaimer visible) and curl HTTP
    200; re-fetched Dec 3, 2026 — homepage live with disclaimer,
-   deadline calculator and stage picker visible.
+   deadline calculator and stage picker visible. **Dec 6, 2026: the
+   root URL is now the landing page (hero) and the app itself lives at
+   /app, one click away via "Open the app"** — the heading, disclaimer
+   and deadline calculator now live at /app, unchanged; the hero at /
+   reuses the same heading and carries the disclaimer, the free note,
+   how-it-works in 3 steps, and a closing CTA. See item 13.
 2. **Defence-deadline calculator.** 20 days served in Ontario, 40 days
    elsewhere in Canada/US, 60 days elsewhere; +10 days via Form 18B
    Notice of Intent to Defend; Rule 3.01 counting (excludes day of
@@ -148,6 +153,18 @@ Last updated: Dec 5, 2026. Live: https://legal-help-app.vercel.app
     count ("3 / 10 key documents starred") are computed from the
     case data. The Costs hourly chart is computed from the same
     parsed ranges as its table. No showcase numbers anywhere.
+13. **Landing page front door (Dec 6, 2026).** W6 pattern
+    (`~/workspace/design-templates/TEMPLATES.md`): sticky nav, hero
+    with the app's own headline + "Open the app" CTA into /app, proof
+    figures from the app's researched facts ($50,000 limit, 20 days,
+    9 stages, Pro Bono Ontario hotline), how-it-works in 3 steps,
+    six short feature cards, the free note (no account, no sign-in,
+    no paywall), closing CTA, minimal footer. Direction and
+    organisation only — the hero never promises legal advice or a
+    lawyer's review ("no lawyer has reviewed it" is stated in the
+    footer). Entrance animates (fade + rise, staggered) and is off
+    for reduced motion. The app itself is untouched at /app: same
+    screens, data, seed and entry flow, same 3-step UI inside.
 
 ## Known gaps (do not hide, do not silently "fix" by inventing)
 

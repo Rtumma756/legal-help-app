@@ -732,3 +732,66 @@ body {
 @media print {
   .genie-fab, .genie-panel { display: none !important; }
 }
+
+/* ---------------- Landing page (front door, /) ----------------
+   W6 pattern: sticky nav, hero + CTA, proof figures, 3 steps, feature
+   cards, free note, closing CTA, minimal footer. Reuses the .hero
+   banner (courthouse photo in light mode, gradient in dark mode) and
+   the app's one-accent palette. Entrance: fade + slight rise, staggered
+   by inline animation-delay; off entirely for reduced motion. */
+.lha-landing-nav {
+  background: var(--lha-surface);
+  border-bottom: 1px solid var(--lha-border);
+  z-index: 1030;
+}
+.lha-landing-brand {
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  color: var(--lha-text);
+}
+.lha-landing-nav nav a {
+  color: var(--lha-muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.lha-landing-nav nav a:hover {
+  color: var(--lha-primary);
+  text-decoration: underline;
+}
+.lha-landing .hero .btn-light {
+  min-height: 48px;
+}
+.lha-landing .hero .btn-outline-light {
+  min-height: 48px;
+}
+.landing-step-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--lha-primary);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@keyframes lha-landing-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-entrance {
+  animation: lha-landing-in 0.45s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-entrance {
+    animation: none;
+  }
+}
+@media (max-width: 575.98px) {
+  .lha-landing .display-6 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+}

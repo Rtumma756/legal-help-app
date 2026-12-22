@@ -1,157 +1,131 @@
-// Legal Help App — Ontario civil litigation helper.
-// Direction and organisation only — never legal advice.
-"use client";
+// Legal Help App — landing page (front door).
+// Direction and organisation only — never legal advice, never a promise
+// of a lawyer's review. The app itself lives at /app, one click away.
+// W6 landing pattern (TEMPLATES.md) + Saasbright/AppDrop rhythm:
+// sticky nav, hero + CTA, proof figures, 3 steps, feature cards,
+// free note, closing CTA, minimal footer. Short words, visuals first.
+import { Disclaimer } from "../components/ui";
 
-import { useState } from "react";
-import { useAppStage, useMatters, useTheme, type Theme } from "../lib/store";
-import { daysBetween, todayISO } from "../lib/deadlines";
-import type { Matter, StageId } from "../lib/types";
-import { ToastWrap, useToasts } from "../components/ui";
-import StartTab from "../components/StartTab";
-import MyCase from "../components/MyCase";
-import ProcessTab from "../components/ProcessTab";
-import CasesTab from "../components/CasesTab";
-import CostsTab from "../components/CostsTab";
-import HelpTab from "../components/HelpTab";
-import SourcesTab from "../components/SourcesTab";
-import FormsTab from "../components/FormsTab";
-import HearingPrep from "../components/HearingPrep";
-import ChangesTab from "../components/ChangesTab";
-import Genie from "../components/Genie";
-
-type Tab = "start" | "case" | "process" | "cases" | "costs" | "help" | "sources" | "forms" | "hearing" | "changes";
-
-const TABS: Array<{ id: Tab; label: string; icon: string }> = [
-  { id: "start", label: "Start here", icon: "⌂" },
-  { id: "case", label: "My Case", icon: "▤" },
-  { id: "process", label: "The Process", icon: "☰" },
-  { id: "cases", label: "Case Types", icon: "§" },
-  { id: "costs", label: "Costs", icon: "$" },
-  { id: "help", label: "Free Help", icon: "✆" },
-  { id: "sources", label: "Sources", icon: "⎘" },
-  { id: "forms", label: "Court Forms", icon: "✎" },
-  { id: "hearing", label: "Hearing Prep", icon: "⚖" },
-  { id: "changes", label: "What's Changed", icon: "↻" },
+const FEATURES: Array<{ icon: string; title: string; line: string }> = [
+  { icon: "◷", title: "Deadline calculator", line: "20 / 40 / 60-day tracks, holidays counted. Know your date." },
+  { icon: "▤", title: "My Case workspace", line: "Timeline, documents, tasks and costs — all in one place." },
+  { icon: "✎", title: "Court Forms picker", line: "20 verified forms, picked by your situation and stage." },
+  { icon: "⚖", title: "Hearing Prep", line: "What the day looks like, what to bring, what to practise." },
+  { icon: "$", title: "Costs, explained", line: "Fees, loser-pays and Rule 49 — in plain words." },
+  { icon: "✆", title: "Free Help directory", line: "Pro Bono Ontario, clinics, Legal Aid — links and numbers." },
 ];
 
-const THEME_LABEL: Record<Theme, string> = { auto: "Auto", light: "Light", dark: "Dark" };
+const STEPS: Array<{ n: string; title: string; line: string }> = [
+  { n: "1", title: "Find your deadline", line: "Enter when you were served. Get your defence date." },
+  { n: "2", title: "Organise your case", line: "Build your timeline, star your key documents, log costs." },
+  { n: "3", title: "Get ready", line: "A lawyer-ready brief, a hearing checklist, free help contacts." },
+];
 
-export default function Home() {
-  const [tab, setTab] = useState<Tab>("start");
-  const [matters, updateMatters] = useMatters();
-  const [appStage, setAppStage] = useAppStage();
-  const [theme, setTheme] = useTheme();
-  const { toasts, toast } = useToasts();
-  // Jumping to the Forms tab from a stage or a case event re-filters it to
-  // that stage (FormsTab watches this seed). Null = no jump requested.
-  const [formsStage, setFormsStage] = useState<StageId | null>(null);
-
-  function goToForms(stage: StageId) {
-    setFormsStage(stage);
-    setTab("forms");
-  }
-
-  const openDeadlines = matters.flatMap((m) => m.deadlines.filter((d) => !d.done));
-  const urgent = openDeadlines.filter((d) => daysBetween(todayISO(), d.date) <= 7).length;
-
-  function handleCreateMatter(m: Matter) {
-    updateMatters((prev) => [m, ...prev]);
-    setTab("case");
-  }
-
-  function cycleTheme() {
-    const next: Theme = theme === "auto" ? "light" : theme === "light" ? "dark" : "auto";
-    setTheme(next);
-    toast(`Theme: ${THEME_LABEL[next]}.`);
-  }
-
+export default function Landing() {
   return (
-    <div className="lha-shell">
-      <div className="container-fluid">
-        <div className="row">
-          {/* Sidebar */}
-          <aside className="col-lg-2 lha-sidebar p-3 d-flex flex-column" aria-label="Main navigation">
-            <div className="mb-3">
-              <div className="fs-5 fw-bold text-white">Legal Help App</div>
-              <div className="small">Ontario civil litigation — a guide, not a lawyer</div>
-            </div>
-            <nav className="nav flex-column flex-lg-column flex-row flex-wrap" aria-label="Sections">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`nav-link text-start ${tab === t.id ? "active" : ""}`}
-                  onClick={() => setTab(t.id)}
-                  aria-current={tab === t.id ? "page" : undefined}
-                >
-                  <span aria-hidden="true">{t.icon}</span> {t.label}
-                  {t.id === "case" && urgent > 0 && (
-                    <span className="badge bg-danger ms-1">{urgent} due ≤7d</span>
-                  )}
-                </button>
-              ))}
-            </nav>
-            <div className="mt-auto pt-3 small d-none d-lg-block">
-              <p className="mb-0">General information only — not legal advice.</p>
-            </div>
-          </aside>
-
-          {/* Main */}
-          <main className="col-lg-10 px-3 px-md-4 py-3">
-            <div className="lha-topbar d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
-              <h1 className="h4 mb-0">{TABS.find((t) => t.id === tab)?.label}</h1>
-              <span className="badge bg-secondary">Ontario · Civil · {appStage ? "Stage set" : ""}</span>
-              {openDeadlines.length > 0 && (
-                <span className={`badge ${urgent > 0 ? "bg-danger" : "bg-warning text-dark"}`}>
-                  {openDeadlines.length} open deadline{openDeadlines.length === 1 ? "" : "s"}
-                  {urgent > 0 ? ` · ${urgent} due within 7 days` : ""}
-                </span>
-              )}
-              <span className="ms-auto" />
-              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cycleTheme} aria-label="Change theme">
-                ◐ Theme: {THEME_LABEL[theme]}
-              </button>
-            </div>
-
-            {/* key={tab}: the fade-in in globals.css replays on each tab
-                switch, so screen changes feel like a transition, not a snap. */}
-            <div key={tab} className="tab-fade">
-              {tab === "start" && (
-                <StartTab appStage={appStage} setAppStage={setAppStage} onCreateMatter={handleCreateMatter} toast={toast} onGoToForms={goToForms} />
-              )}
-              {tab === "case" && <MyCase matters={matters} updateMatters={updateMatters} toast={toast} onGoToForms={goToForms} />}
-              {tab === "process" && <ProcessTab appStage={appStage} setAppStage={setAppStage} onGoToForms={goToForms} />}
-              {tab === "cases" && <CasesTab />}
-              {tab === "costs" && <CostsTab />}
-              {tab === "help" && <HelpTab />}
-              {tab === "sources" && <SourcesTab />}
-              {tab === "forms" && <FormsTab stage={appStage} filterSeed={formsStage} />}
-              {tab === "hearing" && <HearingPrep matters={matters} updateMatters={updateMatters} toast={toast} />}
-              {tab === "changes" && <ChangesTab />}
-            </div>
-
-            <footer className="mt-4 pt-3 border-top small muted">
-              <div className="mb-0">
-                <strong>Not legal advice.</strong> General information only — direction and organisation, not a
-                lawyer. Facts researched 28 Nov 2026.{" "}
-                <details className="d-inline">
-                  <summary className="d-inline">Learn more</summary>
-                  <span>
-                    {" "}This app does not create a solicitor–client relationship. Deadlines, limits and fees
-                    change — re-check them against Ontario.ca or e-Laws, or ask a lawyer, before relying on them.
-                    Court fees index to inflation from 1 Jan 2027. Your data stays in this browser. If you have
-                    been served with a claim, act quickly — in Ontario you generally have 20 days to file a
-                    defence. If you are in crisis, call 911. For free legal help, start with the Free Help tab:
-                    Pro Bono Ontario 1-855-255-7256.
-                  </span>
-                </details>
-              </div>
-            </footer>
-          </main>
+    <div className="lha-landing">
+      {/* Sticky nav: logo, links, one CTA. */}
+      <header className="lha-landing-nav sticky-top">
+        <div className="container d-flex align-items-center gap-3 py-2">
+          <a href="/" className="lha-landing-brand text-decoration-none">⚖ Legal Help App</a>
+          <nav className="d-none d-md-flex gap-3 ms-2" aria-label="Landing page sections">
+            <a href="#how">How it works</a>
+            <a href="#features">What you get</a>
+            <a href="#free">Free</a>
+          </nav>
+          <a href="/app" className="btn btn-primary btn-sm ms-auto">Open the app →</a>
         </div>
-      </div>
-      <ToastWrap toasts={toasts} />
-      <Genie />
+      </header>
+
+      <main className="container pb-5">
+        {/* Hero: one line on what it does + the CTA. */}
+        <section className="hero landing-entrance p-4 p-md-5 mt-3 text-center" aria-label="About this app">
+          <p className="mb-2 small fw-bold text-uppercase" style={{ letterSpacing: "0.08em" }}>Ontario · Civil litigation</p>
+          <h1 className="display-6 mb-3">You don&rsquo;t need to know the law.<br />You need to know what to do next.</h1>
+          <p className="lead mb-4 mx-auto" style={{ maxWidth: "34rem" }}>
+            Direction and organisation for people facing a civil case in Ontario — deadlines, documents, costs and free help, in one place.
+          </p>
+          <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+            <a href="/app" className="btn btn-light btn-lg fw-bold">Open the app →</a>
+            <a href="#how" className="btn btn-outline-light btn-lg">How it works</a>
+          </div>
+          <p className="mt-3 mb-0 small">Free — no account, no sign-in.</p>
+        </section>
+
+        <div className="landing-entrance mt-3" style={{ animationDelay: "0.08s" }}>
+          <Disclaimer />
+        </div>
+
+        {/* Proof: figures from the app's own researched facts (28 Nov 2026). */}
+        <section className="landing-entrance mt-4" style={{ animationDelay: "0.14s" }} aria-label="Key figures">
+          <div className="row g-2 text-center">
+            <div className="col-6 col-md-3"><div className="card h-100 p-3"><div className="fs-4 fw-bold">$50,000</div><div className="small muted">Small Claims limit since 1 Oct 2025</div></div></div>
+            <div className="col-6 col-md-3"><div className="card h-100 p-3"><div className="fs-4 fw-bold">20 days</div><div className="small muted">To file a defence, if served in Ontario</div></div></div>
+            <div className="col-6 col-md-3"><div className="card h-100 p-3"><div className="fs-4 fw-bold">9 stages</div><div className="small muted">From first filing to appeal — one road</div></div></div>
+            <div className="col-6 col-md-3"><div className="card h-100 p-3"><div className="fs-4 fw-bold">1-855-255-7256</div><div className="small muted">Pro Bono Ontario free hotline</div></div></div>
+          </div>
+          <p className="small muted text-center mt-2 mb-0">Facts researched 28 Nov 2026 — re-check deadlines, limits and fees before relying on them.</p>
+        </section>
+
+        {/* How it works — 3 steps. */}
+        <section id="how" className="landing-entrance mt-5" style={{ animationDelay: "0.2s" }} aria-label="How it works">
+          <h2 className="section-title h3 text-center mb-1">How it works</h2>
+          <p className="text-center muted mb-4">Three steps. No law degree needed.</p>
+          <div className="row g-3">
+            {STEPS.map((s) => (
+              <div key={s.n} className="col-12 col-md-4">
+                <div className="card h-100 p-4 text-center">
+                  <div className="landing-step-num mx-auto mb-2" aria-hidden="true">{s.n}</div>
+                  <h3 className="h5">{s.title}</h3>
+                  <p className="mb-0 muted">{s.line}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Features — short cards, visuals over paragraphs. */}
+        <section id="features" className="landing-entrance mt-5" style={{ animationDelay: "0.26s" }} aria-label="What you get">
+          <h2 className="section-title h3 text-center mb-1">What you get</h2>
+          <p className="text-center muted mb-4">Everything in the app, at a glance.</p>
+          <div className="row g-3">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="col-6 col-md-4">
+                <div className="card h-100 p-3">
+                  <div className="fs-3 mb-1" aria-hidden="true">{f.icon}</div>
+                  <h3 className="h6 mb-1">{f.title}</h3>
+                  <p className="small muted mb-0">{f.line}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Free note. */}
+        <section id="free" className="landing-entrance mt-5" style={{ animationDelay: "0.32s" }} aria-label="Free">
+          <div className="card p-4 text-center">
+            <h2 className="h4 mb-2">Free. No paywall, no account.</h2>
+            <p className="mb-0 muted mx-auto" style={{ maxWidth: "32rem" }}>
+              No sign-in, no billing, no trial. Your case data stays in your browser — nothing is uploaded anywhere.
+            </p>
+          </div>
+        </section>
+
+        {/* Closing CTA. */}
+        <section className="landing-entrance hero p-4 p-md-5 mt-4 text-center" style={{ animationDelay: "0.38s" }} aria-label="Get started">
+          <h2 className="h3 mb-2">Served with a claim? Start with your deadline.</h2>
+          <p className="mb-4">One tap opens the app. Your date is the first thing it works out.</p>
+          <a href="/app" className="btn btn-light btn-lg fw-bold">Open the app →</a>
+        </section>
+      </main>
+
+      <footer className="border-top py-3 small muted">
+        <div className="container">
+          <strong>Not legal advice.</strong> General information only — direction and organisation, not a lawyer.
+          This app does not create a solicitor–client relationship, and no lawyer has reviewed it.
+          Facts researched 28 Nov 2026. If you have been served, act quickly — in Ontario you generally have 20 days to file a defence.
+        </div>
+      </footer>
     </div>
   );
 }
