@@ -134,3 +134,101 @@ Live Preview (minimal probes, one deployment):
   unchanged by this audit; lawyer review pack status unchanged.
 - No rate limiting added to the API routes (CSRF + body cap only, per
   audit pattern); Gemini key remains server-side only, free tier.
+
+---
+
+## Fix round — guest UAT findings (Dec 22, 2026, later same day)
+
+**Verdict: new Preview ready for independent tester re-UAT. NOT promoted.**
+Production untouched; no env/migration changes. Rakesh approved the fix
+round + Preview explicitly (Dec 22, 9:54 a.m. EST); promotion remains a
+separate approval. Direction/organisation only — never legal advice;
+Beta/disclaimer intact.
+
+### Preview
+
+- URL: https://legal-help-q6p473gv6-rtumma756.vercel.app
+  (branch alias: https://legal-help-app-git-legal-help-audit-fix-20261222-rtumma756.vercel.app)
+- Deployment: `dpl_GyHiBaYfniSh9E52fJYkBk7FdjPY`, state READY,
+  `target: null` (Preview — not production), built from commit `749f52e`
+  on branch `legal-help-audit-fix-20261222` (Git-triggered by the push;
+  exactly one Preview deployment this round, low burn).
+- This report update is docs-only and pushed with `[vercel skip]` so it
+  does not trigger a second deployment; the Preview serves `749f52e`.
+
+### Fixes (commit 749f52e, 3 files, +120/−6)
+
+1. **Anchor headings clipped under sticky landing nav** (`app/globals.css`):
+   `html { scroll-padding-top: 76px }` + `section[id] { scroll-margin-top:
+   76px }` (nav ≈60px). Covers `#how` / `#features` ("What you get") /
+   `#free` anchor clicks and deep-link loads, plus `#calc-section`
+   scrollIntoView in /app.
+2. **/app sections not deep-linkable / Back left the app**
+   (`app/app/page.tsx`): hash routing for all 10 sections (Start here
+   plus My Case, The Process, Case Types, Costs, Free Help, Sources,
+   Court Forms, Hearing Prep, What's Changed). Canonical hashes are the
+   tab ids — `#start #case #process #cases #costs #help #sources
+   #forms #hearing #changes` (e.g. `/app#costs`); friendly aliases
+   (`#my-case`, `#free-help`, `#court-forms`, `#hearing-prep`,
+   `#whats-changed`, …) accepted on load and canonicalised. Initial
+   load honours the hash; section click (incl. go-to-Forms jumps and
+   matter creation) pushes a history entry; Back/Forward
+   (`hashchange` + `popstate`, manual scroll restoration) restores the
+   previous/next section at the top; empty/invalid hash falls back
+   safely to Start here (`#start`, replaceState, no crash on malformed
+   %-encoding).
+3. **Regression assertions** (`scripts/audit-check.mjs`): +25 repo checks
+   (scroll offset, all 9 named sections + 10 hash ids, initial-hash
+   fallback, pushState on click, hashchange/popstate listeners, invalid
+   hash → null) and live CSS probes for both scroll properties.
+
+Zero logic/content change otherwise: no deadlines/forms/Genie/data/
+store changes; Beta badges and disclaimer untouched.
+
+### Evidence
+
+- `npx tsc --noEmit` — OK. `npm run build` — OK (Next 16.4.6, routes
+  `/`, `/app`, both API routes).
+- `npm run audit` repo-only — **58/58 PASS** (was 33/33).
+- Local prod server `AUDIT_BASE_URL=http://127.0.0.1:3218 npm run audit`
+  — **75/75 PASS** incl. live CSS scroll-padding/scroll-margin, headers,
+  Beta/disclaimer, cross-site 403 ×2, oversized 413.
+- `npm run smoke` — **38 passed, 8 failed**, identical to the audit
+  round: the 8 are the pre-existing live-production gap (production
+  has no landing/`/app` yet), not this branch. Not edited to hide them.
+- Live Preview `AUDIT_BASE_URL=https://legal-help-q6p473gv6-rtumma756.vercel.app
+  npm run audit` — **74/75 PASS**; the one failure was the same transient
+  `fetch failed` on the cross-site token probe seen in the audit round.
+  Single-probe curl retry returned **403**
+  `{"error":"forbidden","reason":"cross_site_request"}`, completing the
+  set. Deployed `/app` JS bundle verified to contain the new code
+  (`hashchange`, `popstate`, `whats-changed`, `my-case` tokens in chunk
+  `3i0lz0uc70xq7.js`); deployed CSS carries both scroll offsets (audit
+  live probes above).
+
+### Re-UAT steps (independent tester, guest, no login)
+
+1. Open the Preview landing page; click "What you get" (and "How it
+   works" / "Free") in the sticky nav — each section heading must be
+   fully visible below the nav, not clipped. Repeat at 390px.
+2. Open `/app`, click "Costs" — URL becomes `/app#costs`, Costs shows.
+   Click "Free Help" — URL `/app#help`.
+3. Reload at `/app#costs` (and open it fresh in a new tab) — Costs
+   section loads directly. `/app#bogus` falls back to Start here.
+4. In `/app`, click Costs → Free Help → Court Forms, then browser Back
+   twice — returns to Free Help, then Costs (does not leave the app);
+   Forward returns toward Court Forms.
+5. Spot-check Beta badge + "Not legal advice" disclaimer on `/` and
+   `/app`; Talk/Genie and phone layout per the audit-round residuals.
+
+### Residuals / not claimed
+
+- Browser-level anchor/hash/Back behaviour is code- + bundle-verified
+  here, **not** yet re-UAT'd in a real browser — that is the tester's
+  round above (steps 1–4 are the pass criteria).
+- Deep-link load briefly renders Start here before the hash is applied
+  on mount (client component; avoids hydration mismatch).
+- All audit-round residuals stand (CSP `unsafe-inline`/broad
+  `connect-src`, real phone/mic/Genie voice untested, facts dated
+  28 Nov 2026, no rate limiting). Promotion still needs tester pass +
+  Rakesh's separate approval, with the landing/`/app` first-ship scope.
