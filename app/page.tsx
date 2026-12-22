@@ -27,7 +27,7 @@ export default function Landing() {
       {/* Sticky nav: logo, links, one CTA. */}
       <header className="lha-landing-nav sticky-top">
         <div className="container d-flex align-items-center gap-3 py-2">
-          <a href="/" className="lha-landing-brand text-decoration-none">⚖ Legal Help App</a>
+          <a href="/" className="lha-landing-brand text-decoration-none">⚖ Legal Help App <span className="badge bg-warning text-dark align-middle">Beta</span></a>
           <nav className="d-none d-md-flex gap-3 ms-2" aria-label="Landing page sections">
             <a href="#how">How it works</a>
             <a href="#features">What you get</a>
@@ -40,7 +40,7 @@ export default function Landing() {
       <main className="container pb-5">
         {/* Hero: one line on what it does + the CTA. */}
         <section className="hero landing-entrance p-4 p-md-5 mt-3 text-center" aria-label="About this app">
-          <p className="mb-2 small fw-bold text-uppercase" style={{ letterSpacing: "0.08em" }}>Ontario · Civil litigation</p>
+          <p className="mb-2 small fw-bold text-uppercase" style={{ letterSpacing: "0.08em" }}>Ontario · Civil litigation · Beta</p>
           <h1 className="display-6 mb-3">You don&rsquo;t need to know the law.<br />You need to know what to do next.</h1>
           <p className="lead mb-4 mx-auto" style={{ maxWidth: "34rem" }}>
             Direction and organisation for people facing a civil case in Ontario — deadlines, documents, costs and free help, in one place.

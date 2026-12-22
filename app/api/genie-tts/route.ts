@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardMutatingJson } from "../../../lib/api-guard";
 
 /**
  * POST /api/genie-tts — cloud voice for Genie Hear reply / Talk replies
@@ -56,10 +57,12 @@ function findAudio(data: unknown): string | null {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
+  // Audit guard (Dec 22): cross-site 403, body over 256 KB 413.
+  // Same-origin behaviour unchanged: invalid/empty JSON still 400 below.
+  const guarded = await guardMutatingJson(req);
+  if (!guarded.ok) return guarded.response;
+  const body: unknown = guarded.body;
+  if (body === undefined) {
     return NextResponse.json({ error: "bad_request", reason: "invalid_json" }, { status: 400 });
   }
   const text =

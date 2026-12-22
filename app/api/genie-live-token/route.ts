@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { guardMutatingJson } from "../../../lib/api-guard";
 
 /**
  * POST /api/genie-live-token — mint a short-lived ephemeral token for
@@ -62,13 +63,13 @@ function isoIn(minutes: number): string {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
+  // Audit guard (Dec 22): cross-site 403, body over 256 KB 413.
+  // Same-origin behaviour unchanged: no/invalid body still defaults.
+  const guarded = await guardMutatingJson(req);
+  if (!guarded.ok) return guarded.response;
   let model = LIVE_MODEL;
-  try {
-    const body = (await req.json()) as { model?: unknown } | null;
-    if (body && typeof body.model === "string" && body.model) model = body.model;
-  } catch {
-    /* no body — default to the primary model */
-  }
+  const body = guarded.body as { model?: unknown } | null | undefined;
+  if (body && typeof body.model === "string" && body.model) model = body.model;
   if (!ALLOWED_LIVE_MODELS.has(model)) {
     return NextResponse.json(
       { error: "model_not_allowed", reason: "model_not_allowed" },

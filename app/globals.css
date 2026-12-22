@@ -795,3 +795,60 @@ body {
     line-height: 1.2;
   }
 }
+
+/* ---------------- Dec 22, 2026 audit: touch targets + overflow ----------------
+   44px minimum touch targets (WCAG / platform guidance) and a hard
+   horizontal-overflow guard. Visual sizes of small dots are kept; their
+   hit area is expanded instead so layouts do not shift. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+.btn,
+button,
+.nav-link,
+.lha-landing-nav nav a,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+.step-carousel-controls .btn,
+.lha-topbar .btn {
+  min-height: 44px;
+}
+.step-dot {
+  width: 44px;
+  height: 44px;
+}
+button.stage-roadmap-dot {
+  position: relative;
+}
+button.stage-roadmap-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.genie-live-more {
+  min-height: 44px;
+  padding: 0.5rem 0;
+}
+.form-check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.form-check .form-check-input {
+  margin-top: 0;
+  flex: none;
+}

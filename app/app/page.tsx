@@ -75,7 +75,7 @@ export default function Home() {
           {/* Sidebar */}
           <aside className="col-lg-2 lha-sidebar p-3 d-flex flex-column" aria-label="Main navigation">
             <div className="mb-3">
-              <div className="fs-5 fw-bold text-white">Legal Help App</div>
+              <div className="fs-5 fw-bold text-white">Legal Help App <span className="badge bg-warning text-dark align-middle">Beta</span></div>
               <div className="small">Ontario civil litigation — a guide, not a lawyer</div>
             </div>
             <nav className="nav flex-column flex-lg-column flex-row flex-wrap" aria-label="Sections">
@@ -103,6 +103,7 @@ export default function Home() {
           <main className="col-lg-10 px-3 px-md-4 py-3">
             <div className="lha-topbar d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
               <h1 className="h4 mb-0">{TABS.find((t) => t.id === tab)?.label}</h1>
+              <span className="badge bg-warning text-dark">Beta</span>
               <span className="badge bg-secondary">Ontario · Civil · {appStage ? "Stage set" : ""}</span>
               {openDeadlines.length > 0 && (
                 <span className={`badge ${urgent > 0 ? "bg-danger" : "bg-warning text-dark"}`}>
