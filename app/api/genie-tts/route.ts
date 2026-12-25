@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { guardMutatingJson } from "../../../lib/api-guard";
+import { guardMutatingJson, rateLimitedResponse } from "../../../lib/api-guard";
+import { clientKey, rateLimitHeaders, ttsRateLimiter } from "../../../lib/rate-limit";
 
 /**
  * POST /api/genie-tts — cloud voice for Genie Hear reply / Talk replies
@@ -15,8 +16,12 @@ import { guardMutatingJson } from "../../../lib/api-guard";
  * Voice is a timbre only — the model detects the input language
  * automatically (Kore is an arbitrary pick for English).
  *
- * No key -> clean 503 { error: "not_configured" }. Upstream 429 -> 429
- * { error: "rate_limited" }. Other upstream failures -> 502.
+ * No key -> clean 503 { error: "not_configured" }. In-app rate limit
+ * (Dec 25, lib/rate-limit.ts): 30/min + 300/hour per IP, 1000/hour
+ * per instance -> 429 { error: "rate_limited",
+ * reason: "too_many_requests" } with Retry-After, before any upstream
+ * call. Upstream 429 -> 429 { reason: "free_tier_unavailable" }.
+ * Other upstream failures -> 502.
  * No stack traces, no key material, ever.
  *
  * Test hook (no production effect): GEMINI_API_BASE_URL overrides the
@@ -80,11 +85,15 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "bad_request", reason: "lang_required" }, { status: 400 });
   }
   const speakable = text.trim().slice(0, MAX_TEXT_CHARS);
+  // Rate limit (Dec 25): counted after guard + validation, before
+  // the upstream TTS call — a blocked caller never reaches upstream.
+  const rate = ttsRateLimiter.attempt(clientKey(req));
+  if (!rate.allowed) return rateLimitedResponse(rate);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
       { error: "not_configured", reason: "voice_key_missing" },
-      { status: 503 },
+      { status: 503, headers: rateLimitHeaders(rate) },
     );
   }
   let upstream: Response;
@@ -147,9 +156,12 @@ export async function POST(req: Request): Promise<NextResponse> {
       { status: 502 },
     );
   }
-  return NextResponse.json({
-    audio,
-    mimeType: "audio/l16",
-    sampleRate: SAMPLE_RATE,
-  });
+  return NextResponse.json(
+    {
+      audio,
+      mimeType: "audio/l16",
+      sampleRate: SAMPLE_RATE,
+    },
+    { headers: rateLimitHeaders(rate) },
+  );
 }

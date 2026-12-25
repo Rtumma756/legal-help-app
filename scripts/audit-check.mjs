@@ -63,6 +63,18 @@ check("guard caps JSON body at 256 KB with 413",
   has("lib/api-guard.ts", /256 \* 1024/) && has("lib/api-guard.ts", /status:\s*413/));
 check("genie-live-token POST uses guard", has("app/api/genie-live-token/route.ts", /guardMutatingJson/));
 check("genie-tts POST uses guard", has("app/api/genie-tts/route.ts", /guardMutatingJson/));
+check("rate limiter exists (Dec 25, free in-app, no new deps)",
+  existsSync(path.join(ROOT, "lib/rate-limit.ts")) &&
+  Object.keys(JSON.parse(read("package.json")).dependencies).length === 5);
+check("token POST rate-limited before upstream (10/min per IP)",
+  has("app/api/genie-live-token/route.ts", /tokenRateLimiter\.attempt\(clientKey\(req\)\)/) &&
+  has("lib/rate-limit.ts", /RATE_LIMIT_TOKEN_PER_MINUTE", 10/));
+check("tts POST rate-limited before upstream (30/min per IP)",
+  has("app/api/genie-tts/route.ts", /ttsRateLimiter\.attempt\(clientKey\(req\)\)/) &&
+  has("lib/rate-limit.ts", /RATE_LIMIT_TTS_PER_MINUTE", 30/));
+check("honest 429 too_many_requests + Retry-After, distinct from upstream 429",
+  has("lib/api-guard.ts", /reason: "too_many_requests"/) &&
+  has("lib/rate-limit.ts", /Retry-After/));
 
 console.log("\n[3] Beta label + standing rules unchanged (repo)");
 check("Beta in page title", has("app/layout.tsx", /Legal Help App \(Beta\)/));

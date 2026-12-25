@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { guardMutatingJson } from "../../../lib/api-guard";
+import { guardMutatingJson, rateLimitedResponse } from "../../../lib/api-guard";
+import { clientKey, rateLimitHeaders, tokenRateLimiter } from "../../../lib/rate-limit";
 
 /**
  * POST /api/genie-live-token — mint a short-lived ephemeral token for
@@ -12,8 +13,11 @@ import { guardMutatingJson } from "../../../lib/api-guard";
  * after minting and can only start a new session within 1 minute.
  *
  * No key configured -> clean 503 { error: "not_configured" } and Talk
- * falls back to the browser voice path. Upstream 429 -> 429
- * { error: "rate_limited" } (free tier temporarily unavailable).
+ * falls back to the browser voice path. In-app rate limit (Dec 25,
+ * lib/rate-limit.ts): 10/min + 60/hour per IP, 300/hour per instance
+ * -> 429 { error: "rate_limited", reason: "too_many_requests" } with
+ * Retry-After, before any token is minted. Upstream 429 -> 429
+ * { error: "rate_limited", reason: "free_tier_unavailable" }.
  * Any other upstream failure -> 502 { error: "token_unavailable" }.
  * No stack traces, no key material, ever.
  *
@@ -76,11 +80,15 @@ export async function POST(req: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
+  // Rate limit (Dec 25): counted after guard + model allowlist,
+  // before minting — a blocked caller never reaches upstream.
+  const rate = tokenRateLimiter.attempt(clientKey(req));
+  if (!rate.allowed) return rateLimitedResponse(rate);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
       { error: "not_configured", reason: "voice_key_missing" },
-      { status: 503 },
+      { status: 503, headers: rateLimitHeaders(rate) },
     );
   }
   let upstream: Response;
@@ -150,7 +158,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     );
   }
   const result: TokenResult = { ok: true, token: name };
-  return NextResponse.json({ token: result.token, model });
+  return NextResponse.json(
+    { token: result.token, model },
+    { headers: rateLimitHeaders(rate) },
+  );
 }
 
 /** Lightweight configured check — mints no token, calls no upstream. */

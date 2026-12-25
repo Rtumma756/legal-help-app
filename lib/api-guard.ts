@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimitHeaders, type RateLimitResult } from "./rate-limit";
 
 /**
  * Dec 22, 2026 audit guard for mutating /api/* routes (genie-live-token,
@@ -82,4 +83,20 @@ export async function guardMutatingJson(req: Request): Promise<JsonBodyResult> {
   const blocked = crossSiteResponse(req);
   if (blocked) return { ok: false, response: blocked };
   return readJsonBodyCapped(req);
+}
+
+/**
+ * Honest 429 for the in-app rate limiter (lib/rate-limit.ts).
+ * reason "too_many_requests" is deliberately distinct from the
+ * upstream free-tier 429 (reason "free_tier_unavailable").
+ */
+export function rateLimitedResponse(result: RateLimitResult): NextResponse {
+  return NextResponse.json(
+    {
+      error: "rate_limited",
+      reason: "too_many_requests",
+      retryAfterSeconds: result.retryAfterSeconds,
+    },
+    { status: 429, headers: rateLimitHeaders(result) },
+  );
 }

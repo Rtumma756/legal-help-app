@@ -166,6 +166,19 @@ Last updated: Dec 5, 2026. Live: https://legal-help-app.vercel.app
     for reduced motion. The app itself is untouched at /app: same
     screens, data, seed and entry flow, same 3-step UI inside.
 
+14. **API rate limiting (Dec 25, 2026 — Preview/local until promoted).**
+    Free in-app sliding-window limiter (`lib/rate-limit.ts`, zero new
+    dependencies) on both spend routes: token mint 10/min + 60/hour
+    per IP (300/hour per instance), TTS 30/min + 300/hour per IP
+    (1000/hour per instance). Over-limit gets an honest 429
+    `too_many_requests` + `Retry-After` before any upstream call,
+    distinct from the upstream free-tier 429; Genie already maps it
+    to its plain fallback note. Per-instance in-memory only (cold
+    starts reset, warm instances each count) — an abuse brake, not a
+    billing guarantee. Gate: `npm run rate-limit` (unit + repo) and
+    `node scripts/rate-limit-check.mjs --integration` after a build
+    (local stub upstream, fake key, no spend).
+
 ## Known gaps (do not hide, do not silently "fix" by inventing)
 
 - CanLII case citations rest on secondary summaries (direct CanLII
