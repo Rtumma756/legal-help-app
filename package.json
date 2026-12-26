@@ -10,7 +10,8 @@
     "smoke": "node scripts/smoke-check.mjs",
     "regression": "npm run build && node scripts/smoke-check.mjs",
     "audit": "node scripts/audit-check.mjs",
-    "rate-limit": "node scripts/rate-limit-check.mjs"
+    "rate-limit": "node scripts/rate-limit-check.mjs",
+    "test:isolation": "node --test tests/isolation.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
+import DataEnvBanner from "../components/DataEnvBanner";
 
 export const metadata: Metadata = {
   title: "Legal Help App (Beta) — Ontario Civil Litigation Guide",
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-CA">
-      <body>{children}</body>
+      <body>
+        <DataEnvBanner demoLabel="Direction and organisation only — never legal advice; case data stays in this browser" />
+        {children}
+      </body>
     </html>
   );
 }

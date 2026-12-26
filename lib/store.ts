@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Matter, StageId } from "./types";
+import { storageGet, storageSet } from "./data-env.mjs";
 
 const MATTERS_KEY = "lha-matters-v1";
 const STAGE_KEY = "lha-app-stage-v1";
@@ -16,7 +17,7 @@ export function useMatters(): [Matter[], (updater: (prev: Matter[]) => Matter[])
   const [matters, setMatters] = useState<Matter[]>([]);
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(MATTERS_KEY);
+      const raw = storageGet(MATTERS_KEY);
       if (raw) setMatters(JSON.parse(raw) as Matter[]);
     } catch {
       setMatters([]);
@@ -26,7 +27,7 @@ export function useMatters(): [Matter[], (updater: (prev: Matter[]) => Matter[])
     setMatters((prev) => {
       const next = updater(prev);
       try {
-        window.localStorage.setItem(MATTERS_KEY, JSON.stringify(next));
+        storageSet(MATTERS_KEY, JSON.stringify(next));
       } catch {
         // storage full or unavailable — keep in-memory state
       }
@@ -40,7 +41,7 @@ export function useAppStage(): [StageId, (s: StageId) => void] {
   const [stage, setStageState] = useState<StageId>("served");
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STAGE_KEY);
+      const raw = storageGet(STAGE_KEY);
       if (raw) setStageState(raw as StageId);
     } catch {
       // ignore
@@ -49,7 +50,7 @@ export function useAppStage(): [StageId, (s: StageId) => void] {
   const setStage = useCallback((s: StageId) => {
     setStageState(s);
     try {
-      window.localStorage.setItem(STAGE_KEY, s);
+      storageSet(STAGE_KEY, s);
     } catch {
       // ignore
     }
@@ -78,7 +79,7 @@ export function useCalculator(): [CalculatorState, (patch: Partial<CalculatorSta
   const [calc, setCalcState] = useState<CalculatorState>(DEFAULT_CALC);
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(CALC_KEY);
+      const raw = storageGet(CALC_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<CalculatorState>;
         setCalcState({
@@ -96,7 +97,7 @@ export function useCalculator(): [CalculatorState, (patch: Partial<CalculatorSta
     setCalcState((prev) => {
       const next = { ...prev, ...patch };
       try {
-        window.localStorage.setItem(CALC_KEY, JSON.stringify(next));
+        storageSet(CALC_KEY, JSON.stringify(next));
       } catch {
         // storage full or unavailable — keep in-memory state
       }
@@ -110,7 +111,7 @@ export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setThemeState] = useState<Theme>("auto");
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(THEME_KEY);
+      const raw = storageGet(THEME_KEY);
       if (raw === "light" || raw === "dark" || raw === "auto") setThemeState(raw);
     } catch {
       // ignore
@@ -130,7 +131,7 @@ export function useTheme(): [Theme, (t: Theme) => void] {
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
     try {
-      window.localStorage.setItem(THEME_KEY, t);
+      storageSet(THEME_KEY, t);
     } catch {
       // ignore
     }

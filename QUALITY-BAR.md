@@ -203,3 +203,14 @@ Run it with: `npm run regression` (build + smoke check), or
 `npm run smoke` for the live/content checks alone. The checklist in
 `tests/regression-checklist.md` covers every item above, including the
 phone-test items that cannot be automated.
+
+## Preview/production data isolation (Dec 26, 2026 — Preview/local only)
+- Matters, stage, calculator and theme (`lib/store.ts`) go through
+  `lib/data-env.mjs` wrappers, namespaced by Vercel's injected `VERCEL_ENV`
+  (baked as `NEXT_PUBLIC_DATA_ENV`; never client input/hostname). Production
+  keeps legacy `lha-*` keys byte-for-byte (no migration); Preview/
+  Development use `<key>:preview` / `<key>:development`; ambiguous env
+  fails closed — nothing read/written, banner shown. Direction and
+  organisation only, never legal advice — banner repeats it.
+- Gate: `npm run test:isolation`. Probes seeding legacy keys must run
+  against a `VERCEL_ENV=production` build or seed `:preview` keys.
