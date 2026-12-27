@@ -66,9 +66,26 @@ export async function readJsonBodyCapped(req: Request): Promise<JsonBodyResult> 
   if (Number.isFinite(declared) && declared > MAX_JSON_BODY_BYTES) {
     return { ok: false, response: tooLarge() };
   }
-  const text = await req.text();
-  if (new TextEncoder().encode(text).length > MAX_JSON_BODY_BYTES) {
-    return { ok: false, response: tooLarge() };
+  // Streamed cap (Dec 26, 2026): a chunked body carries no declared
+  // length, and req.text() buffered it whole before the size check —
+  // the cap is now enforced while reading and the stream is cancelled
+  // as soon as it is exceeded, so oversize is never fully buffered.
+  let text = "";
+  if (req.body) {
+    const reader = req.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_JSON_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, response: tooLarge() };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
   }
   if (!text.trim()) return { ok: true, body: undefined };
   try {
