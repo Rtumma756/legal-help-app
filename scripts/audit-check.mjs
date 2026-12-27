@@ -50,6 +50,7 @@ for (const h of [
 ]) {
   check(`header ${h} set`, read("next.config.ts").includes(h));
 }
+check("HSTS 2yr + preload", read("next.config.ts").includes("max-age=63072000; includeSubDomains; preload"));
 check("microphone=(self) for Genie Talk, camera/geolocation off",
   has("next.config.ts", /microphone=\(self\)/) && has("next.config.ts", /camera=\(\)/));
 
