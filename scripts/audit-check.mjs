@@ -51,6 +51,9 @@ for (const h of [
   check(`header ${h} set`, read("next.config.ts").includes(h));
 }
 check("HSTS 2yr + preload", read("next.config.ts").includes("max-age=63072000; includeSubDomains; preload"));
+// Dec 28, 2026: CORP same-origin (exact value; COOP already present).
+check("CORP same-origin", read("next.config.ts").includes('{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }'));
+check("COOP same-origin", read("next.config.ts").includes('{ key: "Cross-Origin-Opener-Policy", value: "same-origin" }'));
 check("microphone=(self) for Genie Talk, camera/geolocation off",
   has("next.config.ts", /microphone=\(self\)/) && has("next.config.ts", /camera=\(\)/));
 

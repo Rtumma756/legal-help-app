@@ -37,6 +37,9 @@ const SECURITY_HEADERS = [
     value: "max-age=63072000; includeSubDomains; preload",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Dec 28, 2026: CORP noted missing Dec 27 (COOP already present).
+  // connect-src deliberately NOT narrowed (needs Genie-origin UAT).
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {
