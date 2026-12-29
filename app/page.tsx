@@ -37,7 +37,7 @@ export default function Landing() {
         </div>
       </header>
 
-      <main className="container pb-5">
+      <main id="main-content" tabIndex={-1} className="container pb-5">
         {/* Hero: one line on what it does + the CTA. */}
         <section className="hero landing-entrance p-4 p-md-5 mt-3 text-center" aria-label="About this app">
           <p className="mb-2 small fw-bold text-uppercase" style={{ letterSpacing: "0.08em" }}>Ontario · Civil litigation · Beta</p>

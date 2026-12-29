@@ -14,6 +14,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-CA">
       <body>
+        {/* A11y (Dec 28, 2026): first focusable element, bypass banner/sidebar. */}
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <DataEnvBanner demoLabel="Direction and organisation only — never legal advice; case data stays in this browser" />
         {children}
       </body>

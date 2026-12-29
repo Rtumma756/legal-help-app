@@ -86,6 +86,12 @@ console.log("\n[3] Beta label + standing rules unchanged (repo)");
 check("Beta in page title", has("app/layout.tsx", /Legal Help App \(Beta\)/));
 check("Beta badge on landing", has("app/page.tsx", />Beta</));
 check("Beta badge in app shell", has("app/app/page.tsx", />Beta</));
+check("a11y skip link in layout", has("app/layout.tsx", /className="skip-link" href="#main-content"/));
+check("a11y focusable main landing", has("app/page.tsx", /<main id="main-content" tabIndex=\{-1\}/));
+check("a11y focusable main app", has("app/app/page.tsx", /<main id="main-content" tabIndex=\{-1\}/));
+check("a11y skip-link CSS viewport-capped", has("app/globals.css", /\.skip-link:focus\{[^}]*max-width:calc\(100vw - 1\.5rem\)/));
+check("branded Beta 404", existsSync(path.join(ROOT, "app/not-found.tsx")) && has("app/not-found.tsx", />Beta</) && has("app/not-found.tsx", /not legal advice/));
+check("branded Beta error recovery", existsSync(path.join(ROOT, "app/error.tsx")) && has("app/error.tsx", />Beta</) && has("app/error.tsx", /role="alert"/));
 check("disclaimer / never legal advice intact",
   has("components/ui.tsx", /does not create a solicitor–client relationship/) &&
   has("app/page.tsx", /never legal advice/i) && has("app/app/page.tsx", /never legal advice/i));

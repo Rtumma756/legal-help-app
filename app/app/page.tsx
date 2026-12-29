@@ -168,7 +168,7 @@ export default function Home() {
           </aside>
 
           {/* Main */}
-          <main className="col-lg-10 px-3 px-md-4 py-3">
+          <main id="main-content" tabIndex={-1} className="col-lg-10 px-3 px-md-4 py-3">
             <div className="lha-topbar d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
               <h1 className="h4 mb-0">{TABS.find((t) => t.id === tab)?.label}</h1>
               <span className="badge bg-warning text-dark">Beta</span>

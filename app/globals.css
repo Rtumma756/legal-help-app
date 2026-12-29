@@ -865,3 +865,9 @@ html {
 section[id] {
   scroll-margin-top: 76px;
 }
+
+/* Skip link (Dec 28, 2026): hidden until keyboard focus, then a fixed
+   pill capped to the viewport so it can never overflow at 390px. */
+.skip-link{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip-link:focus{position:fixed;top:.75rem;left:.75rem;z-index:1080;width:auto;height:auto;max-width:calc(100vw - 1.5rem);padding:.625rem 1rem;clip-path:none;background:var(--lha-surface);color:var(--lha-text);border:2px solid var(--lha-primary);border-radius:.5rem;font-weight:600;text-decoration:none}
+#main-content:focus{outline:none}
