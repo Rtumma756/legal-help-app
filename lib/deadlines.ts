@@ -97,6 +97,9 @@ export function ontarioHolidays(year: number): Set<string> {
   const goodFriday = new Date(easter);
   goodFriday.setDate(goodFriday.getDate() - 2);
   add(goodFriday);
+  const easterMonday = new Date(easter);
+  easterMonday.setDate(easterMonday.getDate() + 1);
+  add(easterMonday); // Rule 1.03 holiday (not Sep 30, which still counts)
   add(mondayBefore(year, 4, 25)); // Victoria Day — Monday preceding May 25
   fixed(6, 1, "Canada Day");
   add(nthWeekdayOfMonth(year, 7, 1, 1)); // Civic Holiday — first Monday in August
@@ -111,7 +114,11 @@ export function ontarioHolidays(year: number): Set<string> {
 export function isHoliday(d: Date): boolean {
   const dow = d.getDay();
   if (dow === 0 || dow === 6) return true;
-  return ontarioHolidays(d.getFullYear()).has(toISO(d));
+  // Adjacent years too: e.g. New Year's Day 2028 (Sat) is observed
+  // Fri 2027-12-31, which only the 2028 holiday set contains.
+  const iso = toISO(d);
+  const y = d.getFullYear();
+  return ontarioHolidays(y - 1).has(iso) || ontarioHolidays(y).has(iso) || ontarioHolidays(y + 1).has(iso);
 }
 
 export function holidayName(iso: string): string | null {
@@ -126,10 +133,23 @@ export function holidayName(iso: string): string | null {
   };
   const key = iso.slice(5);
   if (names[key]) return names[key];
+  // Observed weekday for a fixed holiday falling on a weekend.
+  for (const yy of [d.getFullYear() - 1, d.getFullYear(), d.getFullYear() + 1]) {
+    for (const [md, name] of Object.entries(names)) {
+      const [mm, dd] = md.split("-").map(Number);
+      const hd = new Date(yy, mm - 1, dd);
+      const obs = new Date(hd);
+      if (hd.getDay() === 6) obs.setDate(obs.getDate() - 1);
+      else if (hd.getDay() === 0) obs.setDate(obs.getDate() + 1);
+      else continue;
+      if (toISO(obs) === iso) return `${name} (observed)`;
+    }
+  }
   const y = d.getFullYear();
   const checks: Array<[Date, string]> = [
     [nthWeekdayOfMonth(y, 1, 1, 3), "Family Day"],
     [(() => { const e = easterSunday(y); e.setDate(e.getDate() - 2); return e; })(), "Good Friday"],
+    [(() => { const e = easterSunday(y); e.setDate(e.getDate() + 1); return e; })(), "Easter Monday"],
     [mondayBefore(y, 4, 25), "Victoria Day"],
     [nthWeekdayOfMonth(y, 7, 1, 1), "Civic Holiday"],
     [nthWeekdayOfMonth(y, 8, 1, 1), "Labour Day"],
