@@ -54,7 +54,17 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_DATA_ENV: process.env.VERCEL_ENV ?? "",
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      {
+        // Dec 28, 2026 Preview round 6: the only API routes are the Genie
+        // ephemeral-token/TTS quota routes — token and audio responses must
+        // never be stored by a browser/shared cache (Exam/InvestEasy
+        // precedent). Pages unchanged.
+        source: "/api/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+    ];
   },
 };
 
