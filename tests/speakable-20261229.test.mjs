@@ -62,3 +62,32 @@ test("spaced ranges preserve negatives, exceptions, Form 18A, deadlines", () => 
   assert.match(spoken("ONTARIO SMALL CLAIMS COURT, Form 18A, deadline 2026-12-24."), /ONTARIO SMALL CLAIMS COURT, Form eighteen A, deadline/);
   assert.doesNotMatch(spoken("Deadline 2026-12-24."), / to |minus/);
 });
+
+test("parenthetical negatives are not swallowed as range legs", () => {
+  const loss = spoken("Loss -$242.88 (-0.24%).");
+  assert.match(loss, /minus two hundred and forty two point eight eight dollars, minus zero point two four percent/);
+  assert.doesNotMatch(loss, / to |-/);
+  const fee = spoken("Fee $5 (-2%).");
+  assert.match(fee, /five dollars, minus two percent/);
+  assert.doesNotMatch(fee, / to |-/);
+  assert.match(spoken("Rate 10% (-2%) today."), /ten percent, minus two percent/);
+  assert.match(spoken("Fee $5 ( -2% ) today."), /five dollars, minus two percent, today/);
+  assert.match(spoken("Fee $5 (-$2) today."), /five dollars, minus two dollars, today/);
+  // A parenthetical negative that IS a range leg keeps the range.
+  assert.match(spoken("Range 10 - (-2) today."), /ten to minus two/);
+  assert.match(spoken("Range 10% - (-2%) today."), /ten percent to minus two percent/);
+  // Non-negative parentheticals and ranges inside them are unchanged.
+  assert.match(spoken("Allow (10 - 12) days."), /ten to twelve days/);
+});
+
+test("percent-to-percent ranges are spoken as ranges", () => {
+  assert.match(spoken("Rate 10% - 12% a year."), /ten percent to twelve percent/);
+  assert.match(spoken("Rate 10% -12% a year."), /ten percent to twelve percent/);
+  assert.match(spoken("Rate 10%-12% a year."), /ten percent to twelve percent/);
+  assert.match(spoken("Rate 10.5% - 12.5% a year."), /ten point five percent to twelve point five percent/);
+  assert.match(spoken("Rate 10%–12% a year."), /ten percent to twelve percent/);
+  assert.match(spoken("Rate 10% - -2% a year."), /ten percent to minus two percent/);
+  const chained = spoken("Rate 10% - 12% - 14% a year.");
+  assert.match(chained, /ten percent to twelve percent to fourteen percent/);
+  assert.doesNotMatch(chained, /minus|-/);
+});

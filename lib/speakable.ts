@@ -90,14 +90,34 @@ export function toSpeakableChunks(text: string): string[] {
   let s = text;
   s = s.replace(/https?:\/\/\S+/g, " ");
   s = s.replace(/[*#`_~|]/g, " ");
+  // Parenthetical negatives ("Loss -$242.88 (-0.24%)", "$5 (-2%)") are a
+  // separate value, not a range leg: dropping the brackets first let the
+  // range pass below merge "88 (-0" into "eight to zero" and lose the
+  // sign. Give them comma boundaries the range pass cannot cross — but
+  // a parenthetical negative that IS a range leg ("10 - (-2)") keeps
+  // its range. Loop for chained legs ("10 - (-2) - (-5)").
+  const negParen = String.raw`\(\s*(-\s*(?:\$\s*)?(?:\d|\.\d)[^)]*)\)`;
+  const tidyNeg = (c: string) => c.trim().replace(/^-\s+/, "-").replace(/^-\$\s+/, "-$");
+  for (let prev = ""; prev !== s; ) {
+    prev = s;
+    s = s.replace(new RegExp(String.raw`(\d%?)\s*-\s*` + negParen, "g"),
+      (_m, pre: string, c: string) => `${pre} to ${tidyNeg(c)}`);
+  }
+  s = s.replace(new RegExp(negParen, "g"), (_m, c: string) => `, ${tidyNeg(c)}, `);
   // Parentheticals: keep the words, drop the brackets.
   s = s.replace(/\(([^)]*)\)/g, " $1 ");
+  s = s.replace(/[()]/g, " ");
   // Form numbers read naturally: "Form 18A" -> "Form 18 A".
   s = s.replace(/\bForm (\d+)([A-Z])\b/g, "Form $1 $2");
   // Ranges: "$1,153–$1,228" -> "$1,153 to $1,228"; other dashes -> comma.
   // An unspaced hyphen between digits is a range, never subtraction
   // (it used to be spoken as "minus"). ISO dates are not ranges.
   s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$1, $2, $3");
+  // Percent-to-percent ranges ("10% - 12%"): the % blocks the digit
+  // patterns below, leaving a stray hyphen / "minus". Full numbers are
+  // captured so decimals ("10.5% - 12.5%") survive. A parenthetical
+  // negative ("10% (-2%)") has a comma boundary by now, so it is safe.
+  s = s.replace(/(\d[\d,]*(?:\.\d+)?)%\s*[–—]\s*(-?\d[\d,]*(?:\.\d+)?)%/g, "$1% to $2%");
   s = s.replace(/(\d)\s*[–—]\s*(\$?\d)/g, "$1 to $2");
   // Spaced hyphen ranges too ("10 - 12", "$1,153 - $1,228" left a stray
   // hyphen; "20 -30" read as minus). A hyphen right after a digit is a
@@ -107,6 +127,8 @@ export function toSpeakableChunks(text: string): string[] {
   // ranges ("1 - 2 - 3") convert every leg.
   for (let prev = ""; prev !== s; ) {
     prev = s;
+    s = s.replace(/(\d[\d,]*(?:\.\d+)?)%\s+-\s+(-?\d[\d,]*(?:\.\d+)?)%/g, "$1% to $2%");
+    s = s.replace(/(\d[\d,]*(?:\.\d+)?)%\s*-\s*(\d[\d,]*(?:\.\d+)?)%/g, "$1% to $2%");
     s = s.replace(/(\d)\s+-\s+(-?\$?\d)/g, "$1 to $2");
     s = s.replace(/(\d)\s*-\s*(\$?\d)/g, "$1 to $2");
   }
@@ -118,29 +140,35 @@ export function toSpeakableChunks(text: string): string[] {
   // Spell acronyms letter by letter ("LSO" -> "L S O").
   s = s.replace(/\b[A-Z]{2,}\b/g, (tok) => (SPELL_EXCEPTIONS.has(tok) ? tok : tok.split("").join(" ")));
   // Currency ranges first: "$172 to 179" -> both legs in dollars, said once.
-  s = s.replace(/\$\s*([\d,]+(?:\.\d+)?)\s+to\s+\$?\s*([\d,]+(?:\.\d+)?)/g,
+  // Number captures end on a digit so a following comma pause survives.
+  s = s.replace(/\$\s*([\d,]*\d(?:\.\d+)?)\s+to\s+\$?\s*([\d,]*\d(?:\.\d+)?)/g,
     (_m, a: string, b: string) =>
       ` ${numberToWords(parseFloat(a.replace(/,/g, "")))} to ${numberToWords(parseFloat(b.replace(/,/g, "")))} dollars `);
   // Currency: "$1,383" -> words + "dollars"; "-$242" / "$-5" keep the sign
   // (the minus used to be dropped, leaving a stray hyphen to be read out).
-  s = s.replace(/(-?)\$\s*(-?)([\d,]+(?:\.\d+)?)/g, (_m, signA: string, signB: string, num: string) => {
+  s = s.replace(/(-?)\$\s*(-?)([\d,]*\d(?:\.\d+)?)/g, (_m, signA: string, signB: string, num: string) => {
     const v = parseFloat(num.replace(/,/g, ""));
     const neg = signA === "-" || signB === "-";
     return ` ${neg ? "minus " : ""}${numberToWords(v)} dollars `;
   });
   // Percents: "40%" -> words + "percent".
-  s = s.replace(/(-?[\d,]+(?:\.\d+)?)%/g, (_m, num: string) => {
+  s = s.replace(/(-?[\d,]*\d(?:\.\d+)?)%/g, (_m, num: string) => {
     const v = parseFloat(num.replace(/,/g, ""));
     return ` ${numberToWords(v)} percent `;
   });
   // Remaining numbers -> words.
-  s = s.replace(/-?\d[\d,]*(\.\d+)?/g, (tok) => {
+  s = s.replace(/-?\d(?:[\d,]*\d)?(\.\d+)?/g, (tok) => {
     const v = parseFloat(tok.replace(/,/g, ""));
     return ` ${numberToWords(v)} `;
   });
   // Drop leftover symbols that read badly out loud.
   s = s.replace(/[$%+<>=/\\]/g, " ");
   s = s.replace(/\s+/g, " ").trim();
+  // Tidy comma boundaries from parenthetical negatives: no space
+  // before a comma, no doubled/leading/trailing comma, none before
+  // sentence punctuation ("five dollars, minus two percent.").
+  s = s.replace(/\s+,/g, ",").replace(/,+/g, ",")
+    .replace(/,\s*([.!?;:])/g, "$1").replace(/^,\s*/, "").replace(/,\s*$/, "");
   if (!s) return [];
   // Split into sentences, then split over-long ones at commas.
   const sentences = s.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
