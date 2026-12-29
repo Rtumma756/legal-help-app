@@ -54,6 +54,8 @@ check("HSTS 2yr + preload", read("next.config.ts").includes("max-age=63072000; i
 // Dec 28, 2026: CORP same-origin (exact value; COOP already present).
 check("CORP same-origin", read("next.config.ts").includes('{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }'));
 check("COOP same-origin", read("next.config.ts").includes('{ key: "Cross-Origin-Opener-Policy", value: "same-origin" }'));
+// Dec 28, 2026 Preview round 6: Genie token/TTS API responses no-store.
+check("API Cache-Control no-store", read("next.config.ts").includes('source: "/api/:path*"') && read("next.config.ts").includes('{ key: "Cache-Control", value: "no-store" }'));
 check("microphone=(self) for Genie Talk, camera/geolocation off",
   has("next.config.ts", /microphone=\(self\)/) && has("next.config.ts", /camera=\(\)/));
 
