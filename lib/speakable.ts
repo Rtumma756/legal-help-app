@@ -99,7 +99,17 @@ export function toSpeakableChunks(text: string): string[] {
   // (it used to be spoken as "minus"). ISO dates are not ranges.
   s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$1, $2, $3");
   s = s.replace(/(\d)\s*[–—]\s*(\$?\d)/g, "$1 to $2");
-  s = s.replace(/(\d)-(\$?\d)/g, "$1 to $2");
+  // Spaced hyphen ranges too ("10 - 12", "$1,153 - $1,228" left a stray
+  // hyphen; "20 -30" read as minus). A hyphen right after a digit is a
+  // range, never a sign — standalone negatives ("-3%", "-$242") have no
+  // digit before the hyphen and keep their sign below. The fully-spaced
+  // form may have a negative second leg ("-5 - -1"). Loop so chained
+  // ranges ("1 - 2 - 3") convert every leg.
+  for (let prev = ""; prev !== s; ) {
+    prev = s;
+    s = s.replace(/(\d)\s+-\s+(-?\$?\d)/g, "$1 to $2");
+    s = s.replace(/(\d)\s*-\s*(\$?\d)/g, "$1 to $2");
+  }
   s = s.replace(/[–—]/g, ", ");
   // Ratios: "2.5:1" -> "two point five to one" (colon used to survive).
   // (Decimal-first or ":1" only, so a clock time like 9:15 is untouched.)

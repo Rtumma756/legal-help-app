@@ -42,3 +42,23 @@ test("ISO dates and clock times are not ranges/ratios", () => {
 test("tiny decimals in exponential form still speak their digits", () => {
   assert.equal(numberToWords(0.0000001), "zero point zero zero zero zero zero zero one");
 });
+
+test("spaced hyphen ranges are spoken as ranges, not minus/stray hyphen", () => {
+  assert.match(spoken("Allow 10 - 12 days."), /ten to twelve days/);
+  const cur = spoken("Budget $1,153 - $1,228 for copies.");
+  assert.match(cur, /one thousand one hundred and fifty three to one thousand two hundred and twenty eight dollars/);
+  assert.doesNotMatch(cur, /minus|-/);
+  assert.match(spoken("Budget $75 - 100 for copies."), /seventy five to one hundred dollars/);
+  assert.match(spoken("Interest 2 - 3% a year."), /two to three percent/);
+  assert.match(spoken("Allow 20 -30 days."), /twenty to thirty days/);
+  assert.match(spoken("Allow 20- 30 days."), /twenty to thirty days/);
+  assert.match(spoken("Window 1 - 2 - 3 days."), /one to two to three days/);
+  assert.match(spoken("Range -5 - -1 today."), /minus five to minus one/);
+});
+
+test("spaced ranges preserve negatives, exceptions, Form 18A, deadlines", () => {
+  assert.match(spoken("Balance was -$242.88."), /minus two hundred and forty two/);
+  assert.match(spoken("Rate fell -3%."), /minus three percent/);
+  assert.match(spoken("ONTARIO SMALL CLAIMS COURT, Form 18A, deadline 2026-12-24."), /ONTARIO SMALL CLAIMS COURT, Form eighteen A, deadline/);
+  assert.doesNotMatch(spoken("Deadline 2026-12-24."), / to |minus/);
+});
