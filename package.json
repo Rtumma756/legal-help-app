@@ -12,7 +12,8 @@
     "audit": "node scripts/audit-check.mjs",
     "rate-limit": "node scripts/rate-limit-check.mjs",
     "test:isolation": "node --test tests/isolation.test.mjs",
-    "test:deadlines": "node --test tests/deadlines-20261228.test.mjs"
+    "test:deadlines": "node --test tests/deadlines-20261228.test.mjs",
+    "test:speakable": "node --test tests/speakable-20261229.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
